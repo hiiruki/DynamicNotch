@@ -148,6 +148,13 @@ final class MediaController {
         queue.async { _ = runScript("tell application \"\(app.rawValue)\" to \(command)") }
     }
 
+    /// Jumps to `seconds`; the model updates immediately so the bar doesn't snap back while the player catches up.
+    func seek(to seconds: Double, in app: MediaApp) {
+        model.track?.position = seconds
+        model.track?.fetchedAt = Date()
+        send("set player position to \(String(format: "%.2f", seconds))", to: app)
+    }
+
     private func apply(_ track: Track?, from app: MediaApp) {
         guard let track else { return clear(app) }
         // A paused player must not steal the island from one that is playing.

@@ -35,7 +35,7 @@ struct IslandView: View {
             .foregroundStyle(.white)
         case .expanded:
             if let track = model.track {
-                Player(track: track, media: media, topInset: model.notchSize.height)
+                Player(track: track, model: model, media: media)
             }
         }
     }
@@ -98,8 +98,8 @@ struct AudioBars: View {
 
 struct Player: View {
     let track: Track
+    let model: NotchModel
     let media: MediaController
-    let topInset: CGFloat
 
     var body: some View {
         VStack(spacing: 10) {
@@ -121,20 +121,7 @@ struct Player: View {
                 Spacer(minLength: 0)
                 AudioBars(meter: media.meter, palette: track.palette)
             }
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let elapsed = track.elapsed(at: context.date)
-                HStack(spacing: 8) {
-                    Text(time(elapsed))
-                    Capsule().fill(.white.opacity(0.2))
-                        .overlay(alignment: .leading) {
-                            GeometryReader { Capsule().fill(.white).frame(width: $0.size.width * elapsed / max(track.duration, 1)) }
-                        }
-                        .frame(height: 4)
-                    Text(time(track.duration))
-                }
-                .font(.system(size: 10).monospacedDigit())
-                .foregroundStyle(.gray)
-            }
+            SeekBar(track: track, model: model, media: media)
             HStack(spacing: 36) {
                 control("backward.fill", "previous track")
                 control(track.playing ? "pause.fill" : "play.fill", "playpause").font(.system(size: 22))
@@ -144,13 +131,55 @@ struct Player: View {
             .foregroundStyle(.white)
         }
         .padding(.horizontal, 30)
-        .padding(.top, topInset + 6)
+        .padding(.top, model.notchSize.height + 6)
         .padding(.bottom, 14)
     }
 
     private func control(_ symbol: String, _ command: String) -> some View {
         Button { media.send(command, to: track.app) } label: { Image(systemName: symbol) }
             .buttonStyle(.plain)
+    }
+}
+
+/// Progress bar you can click or drag to seek, like the iPhone player.
+struct SeekBar: View {
+    let track: Track
+    let model: NotchModel
+    let media: MediaController
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let elapsed = model.scrubbing ?? track.elapsed(at: context.date)
+            HStack(spacing: 8) {
+                Text(time(elapsed))
+                GeometryReader { geometry in
+                    let width = max(geometry.size.width, 1)
+                    Capsule().fill(.white.opacity(0.2))
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(.white).frame(width: width * elapsed / max(track.duration, 1))
+                        }
+                        .frame(height: model.scrubbing == nil ? 4 : 6)
+                        .frame(maxHeight: .infinity) // full-height hit area around the thin bar
+                        .contentShape(Rectangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 0)
+                                .onChanged { model.scrubbing = position(at: $0.location.x, width: width) }
+                                .onEnded {
+                                    media.seek(to: position(at: $0.location.x, width: width), in: track.app)
+                                    model.scrubbing = nil
+                                }
+                        )
+                }
+                .frame(height: 14)
+                Text(time(track.duration))
+            }
+            .font(.system(size: 10).monospacedDigit())
+            .foregroundStyle(.gray)
+        }
+    }
+
+    private func position(at x: CGFloat, width: CGFloat) -> Double {
+        track.duration * Double(min(max(x / width, 0), 1))
     }
 
     private func time(_ seconds: Double) -> String {

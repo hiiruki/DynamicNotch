@@ -77,6 +77,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // While the panel takes the mouse, the global monitor goes quiet: poll until the cursor leaves.
             hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.updateHover() }
             if let app = model.track?.app { media.refresh(app) } // resync the progress bar
+        } else {
+            model.scrubbing = nil // the player collapsed mid-drag, so the gesture never ended
         }
     }
 }

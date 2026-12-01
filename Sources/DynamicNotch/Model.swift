@@ -6,6 +6,8 @@ import Observation
     /// Non-nil while the "charging" live activity is showing.
     var chargePercent: Int?
     var hovering = false
+    /// Seek-bar position (seconds) while the user drags it; nil when following playback.
+    var scrubbing: Double?
     var notchSize = CGSize(width: 185, height: 32)
 
     enum Mode { case idle, music, charging, expanded }
