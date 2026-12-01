@@ -17,12 +17,12 @@ import Observation
     }
 
     /// Island size including the 6pt concave "ears" on each side.
-    /// Live activities stay notch-wide and grow downward: anything wider covers menu bar items.
+    /// Live-activity wings are 27pt (ear + item + padding) so they fit the gap macOS leaves beside the notch.
     var size: CGSize {
         let n = notchSize
         switch mode {
         case .idle: return CGSize(width: n.width + 12, height: n.height)
-        case .music, .charging: return CGSize(width: n.width + 12, height: n.height + 26)
+        case .music, .charging: return CGSize(width: n.width + 54, height: n.height)
         case .expanded: return CGSize(width: max(n.width + 160, 420), height: n.height + 136)
         }
     }

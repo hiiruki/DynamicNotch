@@ -20,14 +20,14 @@ struct IslandView: View {
         case .idle:
             Color.clear
         case .charging:
-            compact("Charging") {
+            compact {
                 Image(systemName: "bolt.fill")
             } trailing: {
-                Text("\(model.chargePercent ?? 0)%").monospacedDigit()
+                Text("\(model.chargePercent ?? 0)").monospacedDigit()
             }
             .foregroundStyle(.green)
         case .music:
-            compact(model.track?.title ?? "") {
+            compact {
                 Artwork(image: model.track?.artwork, corner: 4)
             } trailing: {
                 AudioBars(meter: media.meter, color: model.track?.accent)
@@ -40,17 +40,16 @@ struct IslandView: View {
         }
     }
 
-    /// Live-activity layout: a strip hanging just below the notch and no wider than it,
-    /// so it never covers menu bar items (macOS packs status items right up against the notch).
-    private func compact<L: View, T: View>(_ title: String, @ViewBuilder leading: () -> L, @ViewBuilder trailing: () -> T) -> some View {
-        HStack(spacing: 8) {
-            leading().frame(width: 18, height: 18)
-            Text(title).lineLimit(1).frame(maxWidth: .infinity)
-            trailing()
+    /// Live-activity layout: one 16pt item each side of the hardware notch, like the iPhone.
+    /// Kept this small because macOS packs status items close to the notch (≈29pt free on a 14" MBP).
+    private func compact<L: View, T: View>(@ViewBuilder leading: () -> L, @ViewBuilder trailing: () -> T) -> some View {
+        HStack(spacing: 0) {
+            leading().frame(width: 16, height: 16)
+            Spacer(minLength: 0)
+            trailing().frame(height: 16)
         }
         .font(.system(size: 11, weight: .semibold))
-        .padding(.horizontal, 14)
-        .padding(.top, model.notchSize.height)
+        .padding(.horizontal, 9) // 6pt ear + 3pt
     }
 }
 
@@ -80,9 +79,9 @@ struct AudioBars: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
             let levels = meter.levels
-            HStack(spacing: 2) {
+            HStack(spacing: 1.5) {
                 ForEach(0..<AudioMeter.bands, id: \.self) { i in
-                    Capsule().frame(width: 2.5, height: 3 + 13 * CGFloat(levels[i]))
+                    Capsule().frame(width: 2, height: 3 + 13 * CGFloat(levels[i]))
                 }
             }
             .foregroundStyle(Color(nsColor: color ?? .white))
