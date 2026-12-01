@@ -104,12 +104,20 @@ struct Player: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 12) {
-                Artwork(image: track.artwork, corner: 10).frame(width: 52, height: 52)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(track.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                    Text(track.artist).font(.system(size: 12)).foregroundStyle(.gray)
+                // Like tapping the iPhone island: artwork, title and artist jump to the player app.
+                Button { track.app.open() } label: {
+                    HStack(spacing: 12) {
+                        Artwork(image: track.artwork, corner: 10).frame(width: 52, height: 52)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(track.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                            Text(track.artist).font(.system(size: 12)).foregroundStyle(.gray)
+                        }
+                        .lineLimit(1)
+                    }
+                    .contentShape(Rectangle())
                 }
-                .lineLimit(1)
+                .buttonStyle(.plain)
+                .help("Open \(track.app.rawValue)")
                 Spacer(minLength: 0)
                 AudioBars(meter: media.meter, palette: track.palette)
             }
@@ -138,8 +146,6 @@ struct Player: View {
         .padding(.horizontal, 30)
         .padding(.top, topInset + 6)
         .padding(.bottom, 14)
-        .contentShape(Rectangle())
-        .onTapGesture { track.app.open() } // like tapping the iPhone island: jump to the player app
     }
 
     private func control(_ symbol: String, _ command: String) -> some View {
