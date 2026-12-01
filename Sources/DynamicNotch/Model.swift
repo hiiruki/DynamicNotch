@@ -17,13 +17,12 @@ import Observation
     }
 
     /// Island size including the 6pt concave "ears" on each side.
-    /// Music wings are one notch-height wide, like the iPhone, so they cover as few menu bar icons as possible.
+    /// Live activities stay notch-wide and grow downward: anything wider covers menu bar items.
     var size: CGSize {
         let n = notchSize
         switch mode {
         case .idle: return CGSize(width: n.width + 12, height: n.height)
-        case .music: return CGSize(width: n.width + 2 * n.height + 12, height: n.height)
-        case .charging: return CGSize(width: n.width + 2 * n.height + 36, height: n.height)
+        case .music, .charging: return CGSize(width: n.width + 12, height: n.height + 26)
         case .expanded: return CGSize(width: max(n.width + 160, 420), height: n.height + 136)
         }
     }

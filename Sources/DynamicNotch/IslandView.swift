@@ -20,14 +20,14 @@ struct IslandView: View {
         case .idle:
             Color.clear
         case .charging:
-            compact {
+            compact("Charging") {
                 Image(systemName: "bolt.fill")
             } trailing: {
                 Text("\(model.chargePercent ?? 0)%").monospacedDigit()
             }
             .foregroundStyle(.green)
         case .music:
-            compact {
+            compact(model.track?.title ?? "") {
                 Artwork(image: model.track?.artwork, corner: 4)
             } trailing: {
                 AudioBars(meter: media.meter, color: model.track?.accent)
@@ -40,16 +40,17 @@ struct IslandView: View {
         }
     }
 
-    /// Live-activity layout: one item each side of the hardware notch.
-    private func compact<L: View, T: View>(@ViewBuilder leading: () -> L, @ViewBuilder trailing: () -> T) -> some View {
-        let side = model.notchSize.height - 12
-        return HStack(spacing: 0) {
-            leading().frame(width: side, height: side)
-            Spacer(minLength: 0)
-            trailing().frame(height: side)
+    /// Live-activity layout: a strip hanging just below the notch and no wider than it,
+    /// so it never covers menu bar items (macOS packs status items right up against the notch).
+    private func compact<L: View, T: View>(_ title: String, @ViewBuilder leading: () -> L, @ViewBuilder trailing: () -> T) -> some View {
+        HStack(spacing: 8) {
+            leading().frame(width: 18, height: 18)
+            Text(title).lineLimit(1).frame(maxWidth: .infinity)
+            trailing()
         }
-        .font(.system(size: 12, weight: .semibold))
-        .padding(.horizontal, 12)
+        .font(.system(size: 11, weight: .semibold))
+        .padding(.horizontal, 14)
+        .padding(.top, model.notchSize.height)
     }
 }
 
