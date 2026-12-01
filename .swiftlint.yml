@@ -1,0 +1,35 @@
+# Warnings fail the build: keep the code clean instead of piling up exceptions.
+strict: true
+
+included:
+  - Sources
+  - Package.swift
+
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - weak_delegate
+  - discouraged_optional_boolean
+  - empty_count
+  - first_where
+  - contains_over_first_not_nil
+  - sorted_first_last
+  - closure_spacing
+  - operator_usage_whitespace
+  - vertical_whitespace_closing_braces
+  - trailing_closure
+  - fatal_error_message
+  - unowned_variable_capture
+  - private_action
+  - private_outlet
+  - prefer_self_in_static_references
+  - toggle_bool
+  - modifier_order
+
+line_length:
+  warning: 140
+  error: 200
+  ignores_comments: true
+
+identifier_name:
+  excluded: [n, i, k, r, c, x, y, id]
