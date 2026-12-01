@@ -132,6 +132,8 @@ struct Player: View {
         .padding(.horizontal, 30)
         .padding(.top, topInset + 6)
         .padding(.bottom, 14)
+        .contentShape(Rectangle())
+        .onTapGesture { track.app.open() } // like tapping the iPhone island: jump to the player app
     }
 
     private func control(_ symbol: String, _ command: String) -> some View {

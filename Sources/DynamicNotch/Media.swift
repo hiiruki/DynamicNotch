@@ -8,6 +8,12 @@ enum MediaApp: String, CaseIterable {
     var notification: String { self == .spotify ? "com.spotify.client.PlaybackStateChanged" : "com.apple.Music.playerInfo" }
     var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty }
 
+    /// Brings the player to the front, reopening its window if it was closed.
+    func open() {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
     /// Returns {title, artist, duration (s), position (s), playing, artwork (URL string for Spotify, raw image data for Music)}.
     private var script: String {
         switch self {
