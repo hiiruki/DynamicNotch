@@ -1,0 +1,145 @@
+import SwiftUI
+
+struct IslandView: View {
+    let model: NotchModel
+    let media: MediaController
+
+    var body: some View {
+        let expanded = model.mode == .expanded
+        content
+            .frame(width: model.size.width, height: model.size.height)
+            .background(.black)
+            .clipShape(NotchShape(topCornerRadius: expanded ? 14 : 6, bottomCornerRadius: expanded ? 24 : 12))
+            .shadow(color: .black.opacity(expanded ? 0.4 : 0), radius: 10, y: 4)
+            .animation(.spring(response: 0.35, dampingFraction: 0.75), value: model.mode)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.mode {
+        case .idle:
+            Color.clear
+        case .charging:
+            compact {
+                Image(systemName: "bolt.fill")
+            } trailing: {
+                Text("\(model.chargePercent ?? 0)%").monospacedDigit()
+            }
+            .foregroundStyle(.green)
+        case .music:
+            compact {
+                Artwork(image: model.track?.artwork, corner: 4)
+            } trailing: {
+                AudioBars(meter: media.meter, color: model.track?.accent)
+            }
+            .foregroundStyle(.white)
+        case .expanded:
+            if let track = model.track {
+                Player(track: track, media: media, topInset: model.notchSize.height)
+            }
+        }
+    }
+
+    /// Live-activity layout: one item each side of the hardware notch.
+    private func compact<L: View, T: View>(@ViewBuilder leading: () -> L, @ViewBuilder trailing: () -> T) -> some View {
+        let side = model.notchSize.height - 12
+        return HStack(spacing: 0) {
+            leading().frame(width: side, height: side)
+            Spacer(minLength: 0)
+            trailing().frame(height: side)
+        }
+        .font(.system(size: 12, weight: .semibold))
+        .padding(.horizontal, 12)
+    }
+}
+
+struct Artwork: View {
+    let image: NSImage?
+    let corner: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        shape.fill(.white.opacity(0.15))
+            .overlay {
+                if let image {
+                    Image(nsImage: image).resizable().scaledToFill()
+                } else {
+                    Image(systemName: "music.note").foregroundStyle(.white.opacity(0.6))
+                }
+            }
+            .clipShape(shape)
+    }
+}
+
+/// iPhone-style level bars: five frequency bands of what is actually playing, tinted with the album colour.
+struct AudioBars: View {
+    let meter: AudioMeter
+    let color: NSColor?
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
+            let levels = meter.levels
+            HStack(spacing: 2) {
+                ForEach(0..<AudioMeter.bands, id: \.self) { i in
+                    Capsule().frame(width: 2.5, height: 3 + 13 * CGFloat(levels[i]))
+                }
+            }
+            .foregroundStyle(Color(nsColor: color ?? .white))
+        }
+        .frame(height: 16)
+    }
+}
+
+struct Player: View {
+    let track: Track
+    let media: MediaController
+    let topInset: CGFloat
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                Artwork(image: track.artwork, corner: 10).frame(width: 52, height: 52)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(track.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    Text(track.artist).font(.system(size: 12)).foregroundStyle(.gray)
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                AudioBars(meter: media.meter, color: track.accent)
+            }
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let elapsed = track.elapsed(at: context.date)
+                HStack(spacing: 8) {
+                    Text(time(elapsed))
+                    Capsule().fill(.white.opacity(0.2))
+                        .overlay(alignment: .leading) {
+                            GeometryReader { Capsule().fill(.white).frame(width: $0.size.width * elapsed / max(track.duration, 1)) }
+                        }
+                        .frame(height: 4)
+                    Text(time(track.duration))
+                }
+                .font(.system(size: 10).monospacedDigit())
+                .foregroundStyle(.gray)
+            }
+            HStack(spacing: 36) {
+                control("backward.fill", "previous track")
+                control(track.playing ? "pause.fill" : "play.fill", "playpause").font(.system(size: 22))
+                control("forward.fill", "next track")
+            }
+            .font(.system(size: 16))
+            .foregroundStyle(.white)
+        }
+        .padding(.horizontal, 30)
+        .padding(.top, topInset + 6)
+        .padding(.bottom, 14)
+    }
+
+    private func control(_ symbol: String, _ command: String) -> some View {
+        Button { media.send(command, to: track.app) } label: { Image(systemName: symbol) }
+            .buttonStyle(.plain)
+    }
+
+    private func time(_ seconds: Double) -> String {
+        Duration.seconds(Int(seconds)).formatted(.time(pattern: .minuteSecond))
+    }
+}

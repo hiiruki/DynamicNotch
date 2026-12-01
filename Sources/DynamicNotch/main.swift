@@ -1,0 +1,83 @@
+import AppKit
+import SwiftUI
+
+/// Lets the media buttons react to the first click even though the panel never becomes key.
+final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let model = NotchModel()
+    private lazy var media = MediaController(model: model)
+    private var power: PowerMonitor?
+    private var statusItem: NSStatusItem?
+    private var hoverTimer: Timer?
+    private var screen: NSScreen?
+    private let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.hidesOnDeactivate = false
+        panel.ignoresMouseEvents = true
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3) // above the menu bar
+        panel.collectionBehavior = [.stationary, .canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.contentView = FirstMouseHostingView(rootView: IslandView(model: model, media: media))
+        layout()
+        panel.orderFrontRegardless()
+
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.layout()
+        }
+        // Mouse-moved monitoring needs no permission; it only fires while the cursor is over other apps.
+        NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in self?.updateHover() }
+
+        power = PowerMonitor { [weak self] percent in
+            self?.model.chargePercent = percent
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self?.model.chargePercent = nil }
+        }
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Dynamic Notch")
+        item.menu = NSMenu()
+        item.menu?.addItem(withTitle: "Quit Dynamic Notch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        statusItem = item
+    }
+
+    private func layout() {
+        guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main else { return }
+        self.screen = screen
+        if screen.safeAreaInsets.top > 0, let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
+            model.notchSize = CGSize(width: screen.frame.width - left.width - right.width, height: screen.safeAreaInsets.top)
+        } else {
+            // shortcut: no hardware notch (clamshell / external only) draws a fake notch in the menu bar; add a non-notch layout if that matters.
+            model.notchSize = CGSize(width: 185, height: NSStatusBar.system.thickness)
+        }
+        // Fixed panel big enough for the expanded island plus shadow; SwiftUI animates the island inside it.
+        let size = CGSize(width: 560, height: model.notchSize.height + 180)
+        panel.setFrame(CGRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height), display: true)
+    }
+
+    private func updateHover() {
+        guard let screen else { return }
+        let size = model.size
+        let island = CGRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
+        let inside = island.insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
+        guard inside != model.hovering else { return }
+        model.hovering = inside
+        panel.ignoresMouseEvents = !inside
+        hoverTimer?.invalidate()
+        if inside {
+            // While the panel takes the mouse, the global monitor goes quiet: poll until the cursor leaves.
+            hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.updateHover() }
+            if let app = model.track?.app { media.refresh(app) } // resync the progress bar
+        }
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()
