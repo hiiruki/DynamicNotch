@@ -36,8 +36,8 @@ struct Track {
     var position: Double
     var playing: Bool
     var artwork: NSImage?
-    /// Album-derived tint for the sound bars.
-    var accent: NSColor?
+    /// Colours sampled from the cover (left → right) that tint the sound bars.
+    var palette: [NSColor] = []
     var fetchedAt = Date()
 
     func elapsed(at date: Date) -> Double {

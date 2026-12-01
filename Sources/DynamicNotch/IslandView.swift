@@ -30,7 +30,7 @@ struct IslandView: View {
             compact {
                 Artwork(image: model.track?.artwork, corner: 5) // concentric: 13pt island corner − 8pt inset
             } trailing: {
-                AudioBars(meter: media.meter, color: model.track?.accent)
+                AudioBars(meter: media.meter, palette: model.track?.palette ?? [])
             }
             .foregroundStyle(.white)
         case .expanded:
@@ -71,22 +71,28 @@ struct Artwork: View {
     }
 }
 
-/// iPhone-style level bars: five frequency bands of what is actually playing, tinted with the album colour.
+/// iPhone-style level bars: five frequency bands of what is actually playing,
+/// each bar tinted along a gradient between the album cover's colours.
 struct AudioBars: View {
     let meter: AudioMeter
-    let color: NSColor?
+    let palette: [NSColor]
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
             let levels = meter.levels
             HStack(spacing: 1.5) {
                 ForEach(0..<AudioMeter.bands, id: \.self) { i in
-                    Capsule().frame(width: 2, height: 3 + 13 * CGFloat(levels[i]))
+                    Capsule().fill(color(at: i)).frame(width: 2, height: 3 + 13 * CGFloat(levels[i]))
                 }
             }
-            .foregroundStyle(Color(nsColor: color ?? .white))
         }
         .frame(height: 16)
+    }
+
+    private func color(at index: Int) -> Color {
+        guard let first = palette.first, let last = palette.last else { return .white }
+        let fraction = CGFloat(index) / CGFloat(AudioMeter.bands - 1)
+        return Color(nsColor: first.blended(withFraction: fraction, of: last) ?? first)
     }
 }
 
@@ -105,7 +111,7 @@ struct Player: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
-                AudioBars(meter: media.meter, color: track.accent)
+                AudioBars(meter: media.meter, palette: track.palette)
             }
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let elapsed = track.elapsed(at: context.date)

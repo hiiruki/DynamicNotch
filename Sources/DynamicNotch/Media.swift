@@ -54,7 +54,7 @@ enum MediaApp: String, CaseIterable {
             position: r.atIndex(4)?.doubleValue ?? 0,
             playing: r.atIndex(5)?.booleanValue ?? false,
             artwork: artwork,
-            accent: artwork?.accentColor
+            palette: artwork?.palette ?? []
         )
     }
 }
@@ -62,23 +62,36 @@ enum MediaApp: String, CaseIterable {
 private let ciContext = CIContext(options: [.workingColorSpace: NSNull()])
 
 extension NSImage {
-    /// Average colour of the image, pushed bright and saturated so it reads on black like the iPhone island.
-    var accentColor: NSColor? {
-        guard let bitmap = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+    /// Vivid dominant colours of the cover's left and right halves, for the iPhone-style gradient on the sound bars.
+    var palette: [NSColor] {
+        guard let bitmap = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [] }
         let image = CIImage(cgImage: bitmap)
-        let average = CIFilter.areaAverage()
-        average.inputImage = image
-        average.extent = image.extent
-        guard let output = average.outputImage else { return nil }
-        var pixel = [UInt8](repeating: 0, count: 4)
-        ciContext.render(
-            output, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil
-        )
-        let c = NSColor(red: CGFloat(pixel[0]) / 255, green: CGFloat(pixel[1]) / 255, blue: CGFloat(pixel[2]) / 255, alpha: 1)
-        return NSColor(
-            hue: c.hueComponent, saturation: min(c.saturationComponent * 1.5, 1), brightness: max(c.brightnessComponent, 0.85), alpha: 1
-        )
+        let halves = image.extent.divided(atDistance: image.extent.width / 2, from: .minXEdge)
+        return [halves.slice, halves.remainder].compactMap { vividColor(of: image, in: $0) }
     }
+}
+
+/// Most vivid of the four dominant colours in `rect` (k-means), pushed bright so it reads on black.
+/// Averaging instead washes dark or busy covers out to grey.
+private func vividColor(of image: CIImage, in rect: CGRect) -> NSColor? {
+    let kMeans = CIFilter.kMeans()
+    kMeans.inputImage = image
+    kMeans.extent = rect
+    kMeans.count = 4
+    kMeans.passes = 5
+    guard let output = kMeans.outputImage else { return nil }
+    let clusters = output.settingAlphaOne(in: output.extent) // alpha holds cluster weight; we only want the colours
+    var pixels = [UInt8](repeating: 0, count: 4 * kMeans.count)
+    ciContext.render(clusters, toBitmap: &pixels, rowBytes: pixels.count, bounds: clusters.extent, format: .RGBA8, colorSpace: nil)
+    let colors = stride(from: 0, to: pixels.count, by: 4).map { offset -> NSColor in
+        let rgb = pixels[offset..<offset + 3].map { CGFloat($0) / 255 }
+        return NSColor(red: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1)
+    }
+    let vividness = { (color: NSColor) -> CGFloat in color.saturationComponent * color.brightnessComponent }
+    guard let c = colors.max(by: { vividness($0) < vividness($1) }) else { return nil }
+    return NSColor(
+        hue: c.hueComponent, saturation: min(c.saturationComponent * 1.5, 1), brightness: max(c.brightnessComponent, 0.85), alpha: 1
+    )
 }
 
 private func runScript(_ source: String) -> NSAppleEventDescriptor? {
