@@ -16,13 +16,13 @@ import Observation
         return track?.playing == true ? .music : .idle
     }
 
-    /// Island size including the 6pt concave "ears" on each side.
-    /// Live-activity wings are 27pt (ear + item + padding) so they fit the gap macOS leaves beside the notch.
+    /// Island size including the 4pt concave "ears" on each side.
+    /// Live-activity wings are 28pt (ear + 8pt inset + 16pt item) so they fit the gap macOS leaves beside the notch.
     var size: CGSize {
         let n = notchSize
         switch mode {
-        case .idle: return CGSize(width: n.width + 12, height: n.height)
-        case .music, .charging: return CGSize(width: n.width + 54, height: n.height)
+        case .idle: return CGSize(width: n.width + 8, height: n.height)
+        case .music, .charging: return CGSize(width: n.width + 56, height: n.height)
         case .expanded: return CGSize(width: max(n.width + 160, 420), height: n.height + 136)
         }
     }

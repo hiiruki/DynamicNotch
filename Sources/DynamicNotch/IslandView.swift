@@ -9,7 +9,7 @@ struct IslandView: View {
         content
             .frame(width: model.size.width, height: model.size.height)
             .background(.black)
-            .clipShape(NotchShape(topCornerRadius: expanded ? 14 : 6, bottomCornerRadius: expanded ? 24 : 12))
+            .clipShape(NotchShape(topCornerRadius: expanded ? 14 : 4, bottomCornerRadius: expanded ? 24 : 13))
             .shadow(color: .black.opacity(expanded ? 0.4 : 0), radius: 10, y: 4)
             .animation(.spring(response: 0.35, dampingFraction: 0.75), value: model.mode)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -28,7 +28,7 @@ struct IslandView: View {
             .foregroundStyle(.green)
         case .music:
             compact {
-                Artwork(image: model.track?.artwork, corner: 4)
+                Artwork(image: model.track?.artwork, corner: 5) // concentric: 13pt island corner − 8pt inset
             } trailing: {
                 AudioBars(meter: media.meter, color: model.track?.accent)
             }
@@ -40,8 +40,8 @@ struct IslandView: View {
         }
     }
 
-    /// Live-activity layout: one 16pt item each side of the hardware notch, like the iPhone.
-    /// Kept this small because macOS packs status items close to the notch (≈29pt free on a 14" MBP).
+    /// Live-activity layout: one 16pt item each side of the hardware notch, like the iPhone,
+    /// inset 8pt from the island edge on every side. Wings stay 28pt because macOS packs status items close to the notch.
     private func compact<L: View, T: View>(@ViewBuilder leading: () -> L, @ViewBuilder trailing: () -> T) -> some View {
         HStack(spacing: 0) {
             leading().frame(width: 16, height: 16)
@@ -49,7 +49,7 @@ struct IslandView: View {
             trailing().frame(height: 16)
         }
         .font(.system(size: 11, weight: .semibold))
-        .padding(.horizontal, 9) // 6pt ear + 3pt
+        .padding(.horizontal, 12) // 4pt ear + 8pt inset
     }
 }
 
