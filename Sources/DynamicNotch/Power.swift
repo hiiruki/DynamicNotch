@@ -10,7 +10,8 @@ final class PowerMonitor {
         self.onPlug = onPlug
         onAC = Self.read().onAC
         let source = IOPSNotificationCreateRunLoopSource({ context in
-            Unmanaged<PowerMonitor>.fromOpaque(context!).takeUnretainedValue().changed()
+            guard let context else { return }
+            Unmanaged<PowerMonitor>.fromOpaque(context).takeUnretainedValue().changed()
         }, Unmanaged.passUnretained(self).toOpaque()).takeRetainedValue()
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
     }

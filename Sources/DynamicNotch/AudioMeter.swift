@@ -21,7 +21,7 @@ final class AudioMeter {
 
     // DSP state: written in start() before the IOProc runs, then only touched on `queue`.
     private var bins: [Range<Int>] = []
-    private let dft = try! vDSP.DiscreteFourierTransform(previous: nil, count: n, direction: .forward, transformType: .complexComplex, ofType: Float.self)
+    private let dft: vDSP.DiscreteFourierTransform<Float>
     private let window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: n, isHalfWindow: false)
     private let zeros = [Float](repeating: 0, count: n)
     private var samples = [Float](repeating: 0, count: n)
@@ -32,10 +32,20 @@ final class AudioMeter {
     private var means = [Float](repeating: 0, count: bands)
     private var shown = [Float](repeating: 0, count: bands)
 
+    init() {
+        do {
+            dft = try vDSP.DiscreteFourierTransform(
+                previous: nil, count: Self.n, direction: .forward, transformType: .complexComplex, ofType: Float.self
+            )
+        } catch {
+            preconditionFailure("\(Self.n)-point DFT is unsupported: \(error)")
+        }
+    }
+
     /// Runs the tap only while something plays (macOS shows its recording indicator while it runs).
     func setActive(_ active: Bool) {
         guard active != (procID != nil) else { return }
-        active ? start() : stop()
+        if active { start() } else { stop() }
     }
 
     private func start() {
@@ -43,8 +53,13 @@ final class AudioMeter {
         tap.isPrivate = true
         tap.muteBehavior = .unmuted
         guard AudioHardwareCreateProcessTap(tap, &tapID) == noErr,
-              let output = Self.property(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultSystemOutputDevice, as: AudioObjectID(kAudioObjectUnknown)),
-              let outputUID = Self.property(output, kAudioDevicePropertyDeviceUID, as: Unmanaged<CFString>?.none)??.takeRetainedValue() as String?,
+              let output = Self.property(
+                  AudioObjectID(kAudioObjectSystemObject),
+                  kAudioHardwarePropertyDefaultSystemOutputDevice,
+                  as: AudioObjectID(kAudioObjectUnknown)
+              ),
+              let outputUID = Self.property(output, kAudioDevicePropertyDeviceUID, as: Unmanaged<CFString>?.none)??
+                  .takeRetainedValue() as String?,
               let format = Self.property(tapID, kAudioTapPropertyFormat, as: AudioStreamBasicDescription())
         else { NSLog("DynamicNotch: audio tap unavailable (permission?)"); return stop() }
 
@@ -61,10 +76,11 @@ final class AudioMeter {
             kAudioAggregateDeviceIsStackedKey: false,
             kAudioAggregateDeviceTapAutoStartKey: true,
             kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outputUID]],
-            kAudioAggregateDeviceTapListKey: [[kAudioSubTapDriftCompensationKey: true, kAudioSubTapUIDKey: tap.uuid.uuidString]],
+            kAudioAggregateDeviceTapListKey: [[kAudioSubTapDriftCompensationKey: true, kAudioSubTapUIDKey: tap.uuid.uuidString]]
         ]
+        let ioBlock: AudioDeviceIOBlock = { [weak self] _, input, _, _, _ in self?.process(input) }
         guard AudioHardwareCreateAggregateDevice(description as CFDictionary, &deviceID) == noErr,
-              AudioDeviceCreateIOProcIDWithBlock(&procID, deviceID, queue, { [weak self] _, input, _, _, _ in self?.process(input) }) == noErr,
+              AudioDeviceCreateIOProcIDWithBlock(&procID, deviceID, queue, ioBlock) == noErr,
               AudioDeviceStart(deviceID, procID) == noErr
         else { NSLog("DynamicNotch: audio meter failed to start"); return stop() }
     }
@@ -106,11 +122,11 @@ final class AudioMeter {
         for (band, range) in bins.enumerated() {
             var power: Float = 0
             for k in range { power += real[k] * real[k] + imag[k] * imag[k] }
-            let db = 10 * log10(power / Float(range.count) + 1e-12)
+            let decibels = 10 * log10(power / Float(range.count) + 1e-12)
             // Per-band auto gain: bars show how far this frame is above/below the band's ~0.5 s average,
             // so beats and transients move them regardless of volume. Near-silence stays flat.
-            means[band] += (db - means[band]) * 0.05
-            let level = db < -50 ? 0 : min(max(0.45 + (db - means[band]) / 12, 0), 1)
+            means[band] += (decibels - means[band]) * 0.05
+            let level = decibels < -50 ? 0 : min(max(0.45 + (decibels - means[band]) / 12, 0), 1)
             shown[band] = max(level, shown[band] - 0.08) // instant attack, quick fall
         }
         let levels = shown
@@ -120,8 +136,13 @@ final class AudioMeter {
     private static func property<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, as initial: T) -> T? {
         var value = initial
         var size = UInt32(MemoryLayout<T>.size)
-        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        let status = withUnsafeMutableBytes(of: &value) { AudioObjectGetPropertyData(object, &address, 0, nil, &size, $0.baseAddress!) }
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain
+        )
+        let status = withUnsafeMutableBytes(of: &value) { bytes in
+            guard let pointer = bytes.baseAddress else { return OSStatus(kAudioHardwareBadPropertySizeError) }
+            return AudioObjectGetPropertyData(object, &address, 0, nil, &size, pointer)
+        }
         return status == noErr ? value : nil
     }
 }

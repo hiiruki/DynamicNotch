@@ -58,16 +58,20 @@ private let ciContext = CIContext(options: [.workingColorSpace: NSNull()])
 extension NSImage {
     /// Average colour of the image, pushed bright and saturated so it reads on black like the iPhone island.
     var accentColor: NSColor? {
-        guard let cg = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-        let image = CIImage(cgImage: cg)
+        guard let bitmap = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let image = CIImage(cgImage: bitmap)
         let average = CIFilter.areaAverage()
         average.inputImage = image
         average.extent = image.extent
         guard let output = average.outputImage else { return nil }
         var pixel = [UInt8](repeating: 0, count: 4)
-        ciContext.render(output, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+        ciContext.render(
+            output, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil
+        )
         let c = NSColor(red: CGFloat(pixel[0]) / 255, green: CGFloat(pixel[1]) / 255, blue: CGFloat(pixel[2]) / 255, alpha: 1)
-        return NSColor(hue: c.hueComponent, saturation: min(c.saturationComponent * 1.5, 1), brightness: max(c.brightnessComponent, 0.85), alpha: 1)
+        return NSColor(
+            hue: c.hueComponent, saturation: min(c.saturationComponent * 1.5, 1), brightness: max(c.brightnessComponent, 0.85), alpha: 1
+        )
     }
 }
 
@@ -88,12 +92,14 @@ final class MediaController {
     init(model: NotchModel) {
         self.model = model
         for app in MediaApp.allCases {
-            DistributedNotificationCenter.default().addObserver(forName: .init(app.notification), object: nil, queue: .main) { [weak self] note in
+            let center = DistributedNotificationCenter.default()
+            center.addObserver(forName: .init(app.notification), object: nil, queue: .main) { [weak self] note in
                 if note.userInfo?["Player State"] as? String == "Stopped" { self?.clear(app) } else { self?.refresh(app) }
             }
             refresh(app)
         }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             if let app = MediaApp.allCases.first(where: { $0.bundleID == id }) { self?.clear(app) }
         }

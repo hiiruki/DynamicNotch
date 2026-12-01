@@ -27,7 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         layout()
         panel.orderFrontRegardless()
 
-        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+        let screensChanged = NSApplication.didChangeScreenParametersNotification
+        NotificationCenter.default.addObserver(forName: screensChanged, object: nil, queue: .main) { [weak self] _ in
             self?.layout()
         }
         // Mouse-moved monitoring needs no permission; it only fires while the cursor is over other apps.
@@ -56,13 +57,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Fixed panel big enough for the expanded island plus shadow; SwiftUI animates the island inside it.
         let size = CGSize(width: 560, height: model.notchSize.height + 180)
-        panel.setFrame(CGRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height), display: true)
+        panel.setFrame(topCentered(size, on: screen), display: true)
+    }
+
+    /// Rect of `size`, centered horizontally and flush with the top edge of `screen`.
+    private func topCentered(_ size: CGSize, on screen: NSScreen) -> CGRect {
+        CGRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
     }
 
     private func updateHover() {
         guard let screen else { return }
-        let size = model.size
-        let island = CGRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
+        let island = topCentered(model.size, on: screen)
         let inside = island.insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
         guard inside != model.hovering else { return }
         model.hovering = inside
