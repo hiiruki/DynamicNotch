@@ -1,0 +1,47 @@
+@testable import DynamicNotch
+import Foundation
+import Testing
+
+struct PowerActivityTests {
+    private func state(_ onAC: Bool, _ percent: Int) -> PowerMonitor.State { .init(onAC: onAC, percent: percent) }
+
+    @Test func plugAndUnplug() {
+        #expect(PowerMonitor.activity(from: state(false, 50), to: state(true, 50)) == .charging(percent: 50))
+        #expect(PowerMonitor.activity(from: state(true, 80), to: state(false, 80)) == .unplugged(percent: 80))
+    }
+
+    @Test func lowBatteryOnlyWhenCrossingAMarkOnBattery() {
+        #expect(PowerMonitor.activity(from: state(false, 21), to: state(false, 20)) == .lowBattery(percent: 20))
+        #expect(PowerMonitor.activity(from: state(false, 11), to: state(false, 10)) == .lowBattery(percent: 10))
+        #expect(PowerMonitor.activity(from: state(false, 19), to: state(false, 18)) == nil)
+        #expect(PowerMonitor.activity(from: state(true, 21), to: state(true, 20)) == nil)
+        #expect(PowerMonitor.activity(from: state(false, 9), to: state(false, 12)) == nil)
+    }
+}
+
+struct HeadphonesBatteryTests {
+    private let json = Data("""
+        {"SPBluetoothDataType": [{
+          "controller_properties": {},
+          "device_connected": [
+            {"Firman's AirPods Pro": {"device_address": "AA:BB:CC:DD:EE:FF", "device_batteryLevelLeft": "80%",
+                                      "device_batteryLevelRight": "65%", "device_batteryLevelCase": "40%"}},
+            {"Studio Headphones": {"device_address": "11:22:33:44:55:66", "device_batteryLevelMain": "90%"}}
+          ]
+        }]}
+        """.utf8)
+
+    @Test func lowestEarbudIgnoringTheCase() {
+        #expect(HeadphonesMonitor.battery(inSystemProfilerJSON: json, address: "aa-bb-cc-dd-ee-ff") == 65)
+    }
+
+    @Test func singleBatteryHeadphones() {
+        #expect(HeadphonesMonitor.battery(inSystemProfilerJSON: json, address: "11-22-33-44-55-66") == 90)
+    }
+
+    @Test func unknownDeviceOrNoDevicesConnected() {
+        #expect(HeadphonesMonitor.battery(inSystemProfilerJSON: json, address: "00-00-00-00-00-00") == nil)
+        let none = Data(#"{"SPBluetoothDataType": [{"device_not_connected": []}]}"#.utf8)
+        #expect(HeadphonesMonitor.battery(inSystemProfilerJSON: none, address: "aa-bb-cc-dd-ee-ff") == nil)
+    }
+}

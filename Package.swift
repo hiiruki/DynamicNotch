@@ -11,6 +11,11 @@ let package = Package(
         .executableTarget(
             name: "DynamicNotch",
             plugins: [.plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")]
+        ),
+        .testTarget(
+            name: "DynamicNotchTests",
+            dependencies: ["DynamicNotch"],
+            plugins: [.plugin(name: "SwiftLintBuildToolPlugin", package: "SwiftLintPlugins")]
         )
     ]
 )

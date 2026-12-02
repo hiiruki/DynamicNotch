@@ -3,6 +3,7 @@ strict: true
 
 included:
   - Sources
+  - Tests
   - Package.swift
 
 opt_in_rules:

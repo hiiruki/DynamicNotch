@@ -19,13 +19,8 @@ struct IslandView: View {
         switch model.mode {
         case .idle:
             Color.clear
-        case .charging:
-            compact {
-                Image(systemName: "bolt.fill")
-            } trailing: {
-                Text("\(model.chargePercent ?? 0)").monospacedDigit()
-            }
-            .foregroundStyle(.green)
+        case .activity:
+            if let activity = model.activity { liveActivity(activity) }
         case .music:
             compact {
                 Artwork(image: model.track?.thumbnail, corner: 3.5) // ≈22% of the side, like the iPhone island
@@ -40,6 +35,37 @@ struct IslandView: View {
         }
     }
 
+    @ViewBuilder private func liveActivity(_ activity: LiveActivity) -> some View {
+        switch activity {
+        case .charging(let percent):
+            compact { Image(systemName: "bolt.fill") } trailing: { Text("\(percent)").monospacedDigit() }
+                .foregroundStyle(.green)
+        case .unplugged(let percent):
+            compact { batteryIcon(percent) } trailing: { Text("\(percent)").monospacedDigit() }
+                .foregroundStyle(.white)
+        case .lowBattery(let percent):
+            compact { batteryIcon(percent) } trailing: { Text("\(percent)").monospacedDigit() }
+                .foregroundStyle(.red)
+        case let .headphones(name, battery):
+            compact { Image(systemName: headphonesSymbol(name)) } trailing: {
+                if let battery { BatteryRing(percent: battery) }
+            }
+            .foregroundStyle(.white)
+        }
+    }
+
+    /// SF Symbols ship 0/25/50/75/100% battery glyphs; resized to the 16pt slot because they're wider than tall.
+    private func batteryIcon(_ percent: Int) -> some View {
+        Image(systemName: "battery.\(min((percent + 12) / 25 * 25, 100))percent").resizable().scaledToFit()
+    }
+
+    private func headphonesSymbol(_ name: String) -> String {
+        if name.localizedCaseInsensitiveContains("AirPods Max") { return "airpodsmax" }
+        if name.localizedCaseInsensitiveContains("AirPods Pro") { return "airpodspro" }
+        if name.localizedCaseInsensitiveContains("AirPods") { return "airpods" }
+        return "headphones"
+    }
+
     /// Live-activity layout: one 16pt item each side of the hardware notch, like the iPhone,
     /// inset 8pt from the island edge on every side. Wings stay 28pt because macOS packs status items close to the notch.
     private func compact<L: View, T: View>(@ViewBuilder leading: () -> L, @ViewBuilder trailing: () -> T) -> some View {
@@ -50,6 +76,21 @@ struct IslandView: View {
         }
         .font(.system(size: 11, weight: .semibold))
         .padding(.horizontal, 12) // 4pt ear + 8pt inset
+    }
+}
+
+/// Battery level as a ring, like the iPhone's AirPods live activity.
+struct BatteryRing: View {
+    let percent: Int
+
+    var body: some View {
+        Circle().stroke(.white.opacity(0.25), lineWidth: 2)
+            .overlay {
+                Circle().trim(from: 0, to: CGFloat(percent) / 100)
+                    .stroke(percent <= 20 ? Color.red : Color.green, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .frame(width: 14, height: 14)
     }
 }
 

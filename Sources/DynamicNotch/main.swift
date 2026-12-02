@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = NotchModel()
     private lazy var media = MediaController(model: model)
     private var power: PowerMonitor?
+    private var headphones: HeadphonesMonitor?
     private var statusItem: NSStatusItem?
     private var hoverTimer: Timer?
     private var screen: NSScreen?
@@ -38,10 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Mouse-moved monitoring needs no permission; it only fires while the cursor is over other apps.
         NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in self?.updateHover() }
 
-        power = PowerMonitor { [weak self] percent in
-            self?.model.chargePercent = percent
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self?.model.chargePercent = nil }
-        }
+        power = PowerMonitor { [weak self] activity in self?.show(activity) }
+        headphones = HeadphonesMonitor { [weak self] name, battery in self?.show(.headphones(name: name, battery: battery)) }
 
         enableLaunchAtLoginOnFirstRun()
         let menu = NSMenu()
@@ -54,6 +53,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Dynamic Notch")
         item.menu = menu
         statusItem = item
+    }
+
+    /// Shows a live activity for a few seconds; a newer one replaces it, and only the latest clears itself.
+    private func show(_ activity: LiveActivity) {
+        model.activity = activity
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            if self?.model.activity == activity { self?.model.activity = nil }
+        }
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {

@@ -18,6 +18,8 @@
 	<string>14.2</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Dynamic Notch listens to what is playing to animate the sound bars. Audio is analysed live and never recorded.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Dynamic Notch shows a live activity with the battery level when your AirPods or other headphones connect.</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>

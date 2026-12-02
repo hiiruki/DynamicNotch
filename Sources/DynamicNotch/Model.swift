@@ -3,18 +3,18 @@ import Observation
 
 @Observable final class NotchModel {
     var track: Track?
-    /// Non-nil while the "charging" live activity is showing.
-    var chargePercent: Int?
+    /// Short-lived live activity (charging, AirPods, low battery), shown over the music for a few seconds.
+    var activity: LiveActivity?
     var hovering = false
     /// Seek-bar position (seconds) while the user drags it; nil when following playback.
     var scrubbing: Double?
     var notchSize = CGSize(width: 185, height: 32)
 
-    enum Mode { case idle, music, charging, expanded }
+    enum Mode { case idle, music, activity, expanded }
 
     var mode: Mode {
         if hovering && track != nil { return .expanded }
-        if chargePercent != nil { return .charging }
+        if activity != nil { return .activity }
         return track?.playing == true ? .music : .idle
     }
 
@@ -24,10 +24,18 @@ import Observation
         let n = notchSize
         switch mode {
         case .idle: return CGSize(width: n.width + 8, height: n.height)
-        case .music, .charging: return CGSize(width: n.width + 56, height: n.height)
+        case .music, .activity: return CGSize(width: n.width + 56, height: n.height)
         case .expanded: return CGSize(width: max(n.width + 160, 420), height: n.height + 136)
         }
     }
+}
+
+/// Short-lived live activities, like the iPhone's charging and AirPods pop-ups.
+enum LiveActivity: Equatable {
+    case charging(percent: Int)
+    case unplugged(percent: Int)
+    case lowBattery(percent: Int)
+    case headphones(name: String, battery: Int?)
 }
 
 struct Track {
