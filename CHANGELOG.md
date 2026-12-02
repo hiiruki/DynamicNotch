@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/hiiruki/DynamicNotch/compare/v0.3.1...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* cream liquid-glass app icon ([d7802d0](https://github.com/hiiruki/DynamicNotch/commit/d7802d0d89a9eb90a6d7db1904e2fbd2c30493c1))
+
 ## [0.3.1](https://github.com/hiiruki/DynamicNotch/compare/v0.3.0...v0.3.1) (2026-12-02)
 
 
