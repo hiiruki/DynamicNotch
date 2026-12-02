@@ -49,6 +49,16 @@ When AirPods or other Bluetooth headphones connect, a ring shows their battery. 
 - Spotify or Apple Music for Now Playing.
 - Swift 5.10 or later. The Command Line Tools are enough; Xcode isn't required.
 
+## Install
+
+Download `DynamicNotch-<version>.dmg` from [Releases](https://github.com/hiiruki/DynamicNotch/releases) and drag the app to Applications.
+
+Release builds are ad-hoc signed, not notarized, so macOS blocks the first launch. Open it anyway from **System Settings › Privacy & Security › Open Anyway**, or run:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/DynamicNotch.app
+```
+
 ## Build and run
 
 ```sh
@@ -60,6 +70,18 @@ open build/DynamicNotch.app
 The first build downloads the SwiftLint plugin. SwiftLint runs on every build in strict mode, so warnings fail the build.
 
 To keep it installed, copy `build/DynamicNotch.app` to `/Applications`, open that copy once, then turn **Launch at Login** off and on from the menu bar icon so the login item points to it.
+
+## Releases
+
+Versions follow [Semantic Versioning](https://semver.org) and are derived from [Conventional Commits](https://www.conventionalcommits.org) by [release-please](https://github.com/googleapis/release-please):
+
+| Commit | Bump |
+| --- | --- |
+| `fix: …` | patch (0.1.0 → 0.1.1) |
+| `feat: …` | minor (0.1.0 → 0.2.0) |
+| `feat!: …` or a `BREAKING CHANGE:` footer | major (0.1.0 → 1.0.0) |
+
+Every push to `main` updates a release pull request with the next version and `CHANGELOG.md`. Merging it tags `vX.Y.Z`, publishes the GitHub release, and a macOS runner tests, builds and attaches the DMG. To pick a version yourself, add a `Release-As: 1.0.0` footer to a commit. `./package.sh` builds the same DMG locally.
 
 ## Permissions
 
