@@ -12,10 +12,15 @@ rm -rf "$UPDATES" build/appcast.xml # generate_appcast merges into an existing f
 mkdir -p "$UPDATES"
 cp "build/DynamicNotch-$VERSION.dmg" "$UPDATES/"
 if [ -f build/release-notes.md ]; then cp build/release-notes.md "$UPDATES/DynamicNotch-$VERSION.md"; fi
-if [ -n "$SPARKLE_PRIVATE_KEY" ]; then
-    echo "$SPARKLE_PRIVATE_KEY" | "$BIN/generate_appcast" --ed-key-file - --embed-release-notes --download-url-prefix "$URL" -o build/appcast.xml "$UPDATES"
-else
-    "$BIN/generate_appcast" --account dynamicnotch --embed-release-notes --download-url-prefix "$URL" -o build/appcast.xml "$UPDATES"
+if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+    # Read the Keychain key through generate_keys: it created the item, so it's the one Sparkle tool the item lets in
+    # without a prompt. generate_appcast reading the Keychain itself stalls on an access prompt that keeps coming back.
+    KEYFILE=$(mktemp -u) # generate_keys -x won't overwrite an existing file
+    trap 'rm -Pf "$KEYFILE"' EXIT
+    (umask 077; "$BIN/generate_keys" --account dynamicnotch -x "$KEYFILE" >/dev/null)
+    SPARKLE_PRIVATE_KEY=$(cat "$KEYFILE")
+    rm -P "$KEYFILE"
 fi
+echo "$SPARKLE_PRIVATE_KEY" | "$BIN/generate_appcast" --ed-key-file - --embed-release-notes --download-url-prefix "$URL" -o build/appcast.xml "$UPDATES"
 rm -rf "$UPDATES"
 echo "Wrote build/appcast.xml"
