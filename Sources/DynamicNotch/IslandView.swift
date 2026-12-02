@@ -47,23 +47,24 @@ struct IslandView: View {
             compact { batteryIcon(percent) } trailing: { Text("\(percent)").monospacedDigit() }
                 .foregroundStyle(.red)
         case let .headphones(name, battery):
-            compact { Image(systemName: headphonesSymbol(name)) } trailing: {
-                if let battery { BatteryRing(percent: battery) }
-            }
+            compact { Image(systemName: audioDeviceSymbol(name: name)) } trailing: { BatteryRing(percent: battery) }
             .foregroundStyle(.white)
+        case let .outputDevice(name, symbol):
+            // Below the notch: the hardware notch hides the middle of the menu bar row.
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                Text(name).lineLimit(1)
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .padding(.top, model.notchSize.height)
         }
     }
 
     /// SF Symbols ship 0/25/50/75/100% battery glyphs; resized to the 16pt slot because they're wider than tall.
     private func batteryIcon(_ percent: Int) -> some View {
         Image(systemName: "battery.\(min((percent + 12) / 25 * 25, 100))percent").resizable().scaledToFit()
-    }
-
-    private func headphonesSymbol(_ name: String) -> String {
-        if name.localizedCaseInsensitiveContains("AirPods Max") { return "airpodsmax" }
-        if name.localizedCaseInsensitiveContains("AirPods Pro") { return "airpodspro" }
-        if name.localizedCaseInsensitiveContains("AirPods") { return "airpods" }
-        return "headphones"
     }
 
     /// Live-activity layout: one 16pt item each side of the hardware notch, like the iPhone,

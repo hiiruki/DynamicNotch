@@ -4,7 +4,6 @@ import os
 
 /// Live 5-band spectrum of what the Mac is playing, captured with a Core Audio process tap (macOS 14.2+).
 /// shortcut: taps all system audio, so other sounds move the bars too; tap only the player's process if that bothers anyone.
-/// shortcut: the tap is bound to the output device at start; switching outputs mid-song needs a pause/play to rebind.
 final class AudioMeter {
     static let bands = 5
     private static let n = 1024 // FFT size: ~47 updates/s at 48 kHz
@@ -48,19 +47,20 @@ final class AudioMeter {
         if active { start() } else { stop() }
     }
 
+    /// The tap's aggregate device is tied to the output it started on, so rebuild it on the new one.
+    func outputChanged() {
+        guard procID != nil else { return }
+        stop()
+        start()
+    }
+
     private func start() {
         let tap = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
         tap.isPrivate = true
         tap.muteBehavior = .unmuted
         guard AudioHardwareCreateProcessTap(tap, &tapID) == noErr,
-              let output = Self.property(
-                  AudioObjectID(kAudioObjectSystemObject),
-                  kAudioHardwarePropertyDefaultSystemOutputDevice,
-                  as: AudioObjectID(kAudioObjectUnknown)
-              ),
-              let outputUID = Self.property(output, kAudioDevicePropertyDeviceUID, as: Unmanaged<CFString>?.none)??
-                  .takeRetainedValue() as String?,
-              let format = Self.property(tapID, kAudioTapPropertyFormat, as: AudioStreamBasicDescription())
+              let outputUID = audioStringProperty(defaultOutputDevice(), kAudioDevicePropertyDeviceUID),
+              let format = audioProperty(tapID, kAudioTapPropertyFormat, as: AudioStreamBasicDescription())
         else { NSLog("DynamicNotch: audio tap unavailable (permission?)"); return stop() }
 
         let rate = Float(format.mSampleRate > 0 ? format.mSampleRate : 48000)
@@ -131,18 +131,5 @@ final class AudioMeter {
         }
         let levels = shown
         lock.withLock { $0 = levels }
-    }
-
-    private static func property<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, as initial: T) -> T? {
-        var value = initial
-        var size = UInt32(MemoryLayout<T>.size)
-        var address = AudioObjectPropertyAddress(
-            mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain
-        )
-        let status = withUnsafeMutableBytes(of: &value) { bytes in
-            guard let pointer = bytes.baseAddress else { return OSStatus(kAudioHardwareBadPropertySizeError) }
-            return AudioObjectGetPropertyData(object, &address, 0, nil, &size, pointer)
-        }
-        return status == noErr ? value : nil
     }
 }

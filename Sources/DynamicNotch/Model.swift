@@ -19,12 +19,14 @@ import Observation
     }
 
     /// Island size including the 4pt concave "ears" on each side.
-    /// Live-activity wings are 28pt (ear + 8pt inset + 16pt item) so they fit the gap macOS leaves beside the notch.
+    /// Live-activity wings are 28pt (ear + 8pt inset + 16pt item) so they fit the gap macOS leaves beside the notch;
+    /// banner activities grow downward instead, to fit a line of text under the notch.
     var size: CGSize {
         let n = notchSize
         switch mode {
         case .idle: return CGSize(width: n.width + 8, height: n.height)
-        case .music, .activity: return CGSize(width: n.width + 56, height: n.height)
+        case .music: return CGSize(width: n.width + 56, height: n.height)
+        case .activity: return CGSize(width: n.width + 56, height: n.height + (activity?.showsBanner == true ? 28 : 0))
         case .expanded: return CGSize(width: max(n.width + 160, 420), height: n.height + 136)
         }
     }
@@ -35,7 +37,14 @@ enum LiveActivity: Equatable {
     case charging(percent: Int)
     case unplugged(percent: Int)
     case lowBattery(percent: Int)
-    case headphones(name: String, battery: Int?)
+    case headphones(name: String, battery: Int)
+    /// The default audio output switched; the name needs a line under the notch.
+    case outputDevice(name: String, symbol: String)
+
+    var showsBanner: Bool {
+        if case .outputDevice = self { return true }
+        return false
+    }
 }
 
 struct Track {

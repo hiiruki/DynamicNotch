@@ -1,16 +1,17 @@
 import Foundation
 import IOBluetooth
 
-/// Reports Bluetooth headphones (AirPods etc.) connecting, then again with their battery once macOS knows it.
+/// Reports the battery of Bluetooth headphones (AirPods etc.) that just connected, once macOS knows it.
+/// Which device is playing is the output banner's job, so devices without a battery (speakers) stay quiet here.
 final class HeadphonesMonitor: NSObject {
-    private let onConnect: (_ name: String, _ battery: Int?) -> Void
+    private let onBattery: (_ name: String, _ battery: Int) -> Void
     private var registration: IOBluetoothUserNotification?
     /// Devices already connected at launch. IOBluetooth reports them as fresh connects seconds later,
     /// so they're ignored until they actually disconnect.
     private var connectedAtLaunch: Set<String> = []
 
-    init(onConnect: @escaping (_ name: String, _ battery: Int?) -> Void) {
-        self.onConnect = onConnect
+    init(onBattery: @escaping (_ name: String, _ battery: Int) -> Void) {
+        self.onBattery = onBattery
         super.init()
         for device in IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? [] where device.isConnected() {
             guard let address = device.addressString else { continue }
@@ -26,11 +27,10 @@ final class HeadphonesMonitor: NSObject {
               Int(device.deviceClassMajor) == kBluetoothDeviceClassMajorAudio,
               let name = device.name
         else { return }
-        onConnect(name, nil)
         // macOS needs a moment after connecting before it reports the earbuds' battery.
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) { [weak self] in
             guard let battery = Self.battery(ofDeviceAt: address) else { return }
-            DispatchQueue.main.async { self?.onConnect(name, battery) }
+            DispatchQueue.main.async { self?.onBattery(name, battery) }
         }
     }
 

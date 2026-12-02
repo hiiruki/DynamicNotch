@@ -1,4 +1,5 @@
 @testable import DynamicNotch
+import CoreAudio
 import Foundation
 import Testing
 
@@ -43,5 +44,26 @@ struct HeadphonesBatteryTests {
         #expect(HeadphonesMonitor.battery(inSystemProfilerJSON: json, address: "00-00-00-00-00-00") == nil)
         let none = Data(#"{"SPBluetoothDataType": [{"device_not_connected": []}]}"#.utf8)
         #expect(HeadphonesMonitor.battery(inSystemProfilerJSON: none, address: "aa-bb-cc-dd-ee-ff") == nil)
+    }
+}
+
+struct AudioOutputTests {
+    @Test func symbolsByModelThenConnection() {
+        #expect(audioDeviceSymbol(name: "Firman's AirPods Pro") == "airpodspro")
+        #expect(audioDeviceSymbol(name: "AirPods Max", transport: kAudioDeviceTransportTypeBluetooth) == "airpodsmax")
+        #expect(audioDeviceSymbol(name: "MacBook Pro Speakers", transport: kAudioDeviceTransportTypeBuiltIn) == "laptopcomputer")
+        #expect(audioDeviceSymbol(name: "External Headphones", transport: kAudioDeviceTransportTypeBuiltIn) == "headphones")
+        #expect(audioDeviceSymbol(name: "Google Nest Mini", transport: kAudioDeviceTransportTypeBluetooth) == "headphones")
+        #expect(audioDeviceSymbol(name: "LG UltraFine", transport: kAudioDeviceTransportTypeDisplayPort) == "display")
+        #expect(audioDeviceSymbol(name: "Living Room", transport: kAudioDeviceTransportTypeAirPlay) == "airplayaudio")
+    }
+
+    @Test func outputBannerGrowsBelowTheNotchOnly() {
+        let model = NotchModel()
+        model.activity = .charging(percent: 50)
+        let compact = model.size
+        model.activity = .outputDevice(name: "MacBook Pro Speakers", symbol: "laptopcomputer")
+        #expect(model.size.width == compact.width) // never wider: the menu bar beside the notch stays clear
+        #expect(model.size.height == compact.height + 28)
     }
 }

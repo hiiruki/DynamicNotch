@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var media = MediaController(model: model)
     private var power: PowerMonitor?
     private var headphones: HeadphonesMonitor?
+    private var output: AudioOutputMonitor?
     private var statusItem: NSStatusItem?
     private var hoverTimer: Timer?
     private var screen: NSScreen?
@@ -41,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         power = PowerMonitor { [weak self] activity in self?.show(activity) }
         headphones = HeadphonesMonitor { [weak self] name, battery in self?.show(.headphones(name: name, battery: battery)) }
+        output = AudioOutputMonitor { [weak self] device in self?.outputChanged(device) }
 
         enableLaunchAtLoginOnFirstRun()
         let menu = NSMenu()
@@ -53,6 +55,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Dynamic Notch")
         item.menu = menu
         statusItem = item
+    }
+
+    private func outputChanged(_ device: AudioOutputMonitor.Device) {
+        media.meter.outputChanged()
+        // The banner usually comes first; the battery alert for the same device follows ~2 s later and replaces it.
+        // If that battery alert is already up, keep it rather than covering it with the name.
+        if case .headphones(let name, _) = model.activity, name == device.name { return }
+        show(.outputDevice(name: device.name, symbol: audioDeviceSymbol(name: device.name, transport: device.transport)))
     }
 
     /// Shows a live activity for a few seconds; a newer one replaces it, and only the latest clears itself.
