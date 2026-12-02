@@ -28,7 +28,7 @@ struct IslandView: View {
             .foregroundStyle(.green)
         case .music:
             compact {
-                Artwork(image: model.track?.artwork, corner: 5) // concentric: 13pt island corner − 8pt inset
+                Artwork(image: model.track?.thumbnail, corner: 3.5) // ≈22% of the side, like the iPhone island
             } trailing: {
                 AudioBars(meter: media.meter, tint: model.track?.tint)
             }

@@ -37,7 +37,9 @@ struct Track {
     var duration: Double
     var position: Double
     var playing: Bool
+    /// Cover sized for the expanded player, and a smaller copy for the compact island.
     var artwork: NSImage?
+    var thumbnail: NSImage?
     /// Colour derived from the cover that tints the sound bars, like the iPhone island.
     var tint: NSColor?
     var fetchedAt = Date()

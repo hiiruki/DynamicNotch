@@ -53,7 +53,9 @@ enum MediaApp: String, CaseIterable {
             duration: r.atIndex(3)?.doubleValue ?? 0,
             position: r.atIndex(4)?.doubleValue ?? 0,
             playing: r.atIndex(5)?.booleanValue ?? false,
-            artwork: artwork,
+            // Pre-sized for the 52pt player and 16pt compact frames in IslandView.
+            artwork: artwork?.downsampled(toPoints: 52),
+            thumbnail: artwork?.downsampled(toPoints: 16),
             tint: artwork?.barTint
         )
     }
@@ -77,6 +79,21 @@ extension NSImage {
         let lift = 0.344 - 0.21 * CGFloat(rgba[0..<3].max() ?? 0)
         let lifted = { (channel: Float) in min(CGFloat(channel) + lift, 1) }
         return NSColor(srgbRed: lifted(rgba[0]), green: lifted(rgba[1]), blue: lifted(rgba[2]), alpha: 1)
+    }
+
+    /// Lanczos-resampled copy whose shorter side is `points` at 2× (every notch Mac is Retina).
+    /// Drawing a ~640px cover straight into a few dozen pixels makes the GPU alias it into grain.
+    func downsampled(toPoints points: CGFloat) -> NSImage? {
+        guard let bitmap = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let image = CIImage(cgImage: bitmap)
+        let lanczos = CIFilter.lanczosScaleTransform()
+        lanczos.inputImage = image
+        lanczos.scale = Float(points * 2 / min(image.extent.width, image.extent.height))
+        lanczos.aspectRatio = 1
+        guard let output = lanczos.outputImage,
+              let scaled = ciContext.createCGImage(output, from: output.extent.integral)
+        else { return nil }
+        return NSImage(cgImage: scaled, size: NSSize(width: CGFloat(scaled.width) / 2, height: CGFloat(scaled.height) / 2))
     }
 }
 
