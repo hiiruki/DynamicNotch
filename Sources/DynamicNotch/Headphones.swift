@@ -5,20 +5,26 @@ import IOBluetooth
 final class HeadphonesMonitor: NSObject {
     private let onConnect: (_ name: String, _ battery: Int?) -> Void
     private var registration: IOBluetoothUserNotification?
-    private let startedAt = Date()
+    /// Devices already connected at launch. IOBluetooth reports them as fresh connects seconds later,
+    /// so they're ignored until they actually disconnect.
+    private var connectedAtLaunch: Set<String> = []
 
     init(onConnect: @escaping (_ name: String, _ battery: Int?) -> Void) {
         self.onConnect = onConnect
         super.init()
+        for device in IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? [] where device.isConnected() {
+            guard let address = device.addressString else { continue }
+            connectedAtLaunch.insert(address)
+            device.register(forDisconnectNotification: self, selector: #selector(disconnected(_:device:)))
+        }
         registration = IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(connected(_:device:)))
     }
 
     @objc private func connected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        // shortcut: registering also reports devices already connected at launch; a 2 s grace period skips those.
-        guard Date().timeIntervalSince(startedAt) > 2,
+        guard let address = device.addressString,
+              !connectedAtLaunch.contains(address),
               Int(device.deviceClassMajor) == kBluetoothDeviceClassMajorAudio,
-              let name = device.name,
-              let address = device.addressString
+              let name = device.name
         else { return }
         onConnect(name, nil)
         // macOS needs a moment after connecting before it reports the earbuds' battery.
@@ -26,6 +32,11 @@ final class HeadphonesMonitor: NSObject {
             guard let battery = Self.battery(ofDeviceAt: address) else { return }
             DispatchQueue.main.async { self?.onConnect(name, battery) }
         }
+    }
+
+    @objc private func disconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        notification.unregister()
+        if let address = device.addressString { connectedAtLaunch.remove(address) }
     }
 
     /// Battery via `system_profiler` (public, unlike IOBluetooth's private battery properties).
