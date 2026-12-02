@@ -19,5 +19,7 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 # commit count, so every release build gets a higher one.
 plutil -replace CFBundleShortVersionString -string "$(cat version.txt)" "$APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$(git rev-list --count HEAD 2>/dev/null || echo 1)" "$APP/Contents/Info.plist"
-codesign --force --sign - "$APP"
+# Hardened runtime: refuses injected code (DYLD_INSERT_LIBRARIES and friends) that would otherwise run with this
+# app's System Audio Recording and Automation permissions.
+codesign --force --options runtime --entitlements DynamicNotch.entitlements --sign - "$APP"
 echo "Built $APP"

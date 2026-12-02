@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The hardened runtime blocks Apple Events unless allowed; AppleScript drives Spotify and Music. -->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+	<!-- Library validation only admits Apple's or the same Team ID's code; ad-hoc builds have no Team ID, so it would
+	     reject the bundled Sparkle.framework. DYLD_* injection stays blocked: that needs allow-dyld-environment-variables. -->
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+</dict>
+</plist>
