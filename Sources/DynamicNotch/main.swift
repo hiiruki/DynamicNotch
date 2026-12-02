@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 /// Lets the media buttons react to the first click even though the panel never becomes key.
@@ -6,7 +7,7 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = NotchModel()
     private lazy var media = MediaController(model: model)
     private var power: PowerMonitor?
@@ -14,6 +15,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hoverTimer: Timer?
     private var screen: NSScreen?
     private let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    private let launchAtLoginItem = NSMenuItem(
+        title: "Launch at Login", action: #selector(AppDelegate.toggleLaunchAtLogin), keyEquivalent: ""
+    )
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         panel.isOpaque = false
@@ -39,11 +43,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self?.model.chargePercent = nil }
         }
 
+        enableLaunchAtLoginOnFirstRun()
+        let menu = NSMenu()
+        menu.delegate = self
+        launchAtLoginItem.target = self
+        menu.addItem(launchAtLoginItem)
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Dynamic Notch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Dynamic Notch")
-        item.menu = NSMenu()
-        item.menu?.addItem(withTitle: "Quit Dynamic Notch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        item.menu = menu
         statusItem = item
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        // Read live: the user can also flip it in System Settings › General › Login Items.
+        launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+
+    /// On by default, but only once: afterwards the menu toggle (or System Settings) decides.
+    private func enableLaunchAtLoginOnFirstRun() {
+        let key = "didSetUpLaunchAtLogin"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        setLaunchAtLogin(true)
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        setLaunchAtLogin(SMAppService.mainApp.status != .enabled)
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            NSLog("DynamicNotch: launch at login \(enabled ? "enable" : "disable") failed: \(error)")
+        }
+        if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 
     private func layout() {
