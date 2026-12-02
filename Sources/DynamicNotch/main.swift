@@ -47,6 +47,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         enableLaunchAtLoginOnFirstRun()
         let menu = NSMenu()
         menu.delegate = self
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        menu.addItem(withTitle: "Dynamic Notch \(version)", action: nil, keyEquivalent: "").isEnabled = false
+        menu.addItem(.separator())
         launchAtLoginItem.target = self
         menu.addItem(launchAtLoginItem)
         menu.addItem(.separator())
