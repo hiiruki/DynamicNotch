@@ -84,9 +84,11 @@ Versions follow [Semantic Versioning](https://semver.org) and are derived from [
 | `feat: …` | minor (0.1.0 → 0.2.0) |
 | `feat!: …` or a `BREAKING CHANGE:` footer | major (0.1.0 → 1.0.0) |
 
-Every push to `main` updates a release pull request with the next version and `CHANGELOG.md`. Merging it tags `vX.Y.Z` and publishes the GitHub release. A macOS runner then tests, builds and attaches the DMG and `appcast.xml`, the Sparkle feed the app checks at `releases/latest/download/appcast.xml`. To pick a version yourself, add a `Release-As: 1.0.0` footer to a commit. `./package.sh` and `./appcast.sh` build the same DMG and feed locally.
+CI tests and builds every push. Every push to `main` also updates a release pull request with the next version and `CHANGELOG.md`. Merging the release PR tags `vX.Y.Z` and publishes the GitHub release. A macOS runner then tests, builds and attaches the DMG and `appcast.xml`, the Sparkle feed the app checks at `releases/latest/download/appcast.xml`. To pick a version yourself, add a `Release-As: 1.0.0` footer to a commit. `./package.sh` and `./appcast.sh` build the same DMG and feed locally.
 
-Updates are signed with an EdDSA key: the public half is `SUPublicEDKey` in `Info.plist`, the private half is the `SPARKLE_PRIVATE_KEY` Actions secret, backed up in the maintainer's login Keychain (account `dynamicnotch`). Without the private key, installed copies can no longer be updated.
+Updates are signed with an EdDSA key. The public half is `SUPublicEDKey` in `Info.plist`. The private half is the `SPARKLE_PRIVATE_KEY` secret of the `release` environment, which only `main` can use. It's also kept in the maintainer's login Keychain (account `dynamicnotch`) and password manager. Without the private key, installed copies can no longer be updated. The app accepts only a signed feed (`SURequireSignedFeed`) and checks the download's signature before unpacking it (`SUVerifyUpdateBeforeExtraction`).
+
+The app is signed with the hardened runtime, so other programs can't inject code into it to borrow its permissions.
 
 ## Permissions
 
