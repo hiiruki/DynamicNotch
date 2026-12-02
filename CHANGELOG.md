@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1](https://github.com/hiiruki/DynamicNotch/compare/v0.3.0...v0.3.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **player:** cap and cache Spotify cover downloads ([482ab80](https://github.com/hiiruki/DynamicNotch/commit/482ab80b6c0daae7cccbfbebaf8adddb3b03d5fe))
+* **security:** sign with the hardened runtime ([62776c9](https://github.com/hiiruki/DynamicNotch/commit/62776c97603f719d1154a7b7a57cb5457f8074a2))
+* **updates:** require a signed feed and verify downloads before unpacking ([3b60bed](https://github.com/hiiruki/DynamicNotch/commit/3b60bedcd0ce521c53b4de9efa208cfc98e11469))
+
 ## [0.3.0](https://github.com/hiiruki/DynamicNotch/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 
