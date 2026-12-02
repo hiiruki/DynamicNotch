@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/hiiruki/DynamicNotch/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* notify when an update is ready ([34c9614](https://github.com/hiiruki/DynamicNotch/commit/34c9614b53761c027cfc9ded33158ad33706742d))
+
 ## [0.2.0](https://github.com/hiiruki/DynamicNotch/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
