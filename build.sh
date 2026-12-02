@@ -7,8 +7,12 @@ export TOOLCHAIN_DIR="${TOOLCHAIN_DIR:-$(xcode-select -p)}"
 swift build -c release
 APP=build/DynamicNotch.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp .build/release/DynamicNotch "$APP/Contents/MacOS/"
+# SwiftPM links Sparkle through @rpath but only adds toolchain rpaths, so add one for the bundled framework.
+install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/DynamicNotch"
+ditto .build/release/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
+cp .build/artifacts/sparkle/Sparkle/LICENSE "$APP/Contents/Resources/Sparkle-LICENSE.txt" # MIT requires shipping the notice
 cp Info.plist "$APP/Contents/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 # version.txt (maintained by release-please) is the single source of the version; the build number is the

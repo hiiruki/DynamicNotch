@@ -1,5 +1,6 @@
 import AppKit
 import ServiceManagement
+import Sparkle
 import SwiftUI
 
 /// Lets the media buttons react to the first click even though the panel never becomes key.
@@ -7,7 +8,7 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDriverDelegate {
     private let model = NotchModel()
     private lazy var media = MediaController(model: model)
     private var power: PowerMonitor?
@@ -20,6 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let launchAtLoginItem = NSMenuItem(
         title: "Launch at Login", action: #selector(AppDelegate.toggleLaunchAtLogin), keyEquivalent: ""
     )
+    private let automaticUpdatesItem = NSMenuItem(
+        title: "Automatically Check for Updates", action: #selector(AppDelegate.toggleAutomaticUpdates), keyEquivalent: ""
+    )
+    private lazy var updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         panel.isOpaque = false
@@ -45,19 +50,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         output = AudioOutputMonitor { [weak self] device in self?.outputChanged(device) }
 
         enableLaunchAtLoginOnFirstRun()
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = Self.menuBarIcon
+        item.menu = makeMenu()
+        statusItem = item
+    }
+
+    private func makeMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-        menu.addItem(withTitle: "Dynamic Notch \(version)", action: nil, keyEquivalent: "").isEnabled = false
+        let about = menu.addItem(withTitle: "About Dynamic Notch", action: #selector(showAbout), keyEquivalent: "")
+        about.target = self
+        let check = menu.addItem(
+            withTitle: "Check for Updates…", action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: ""
+        )
+        check.target = updater
         menu.addItem(.separator())
         launchAtLoginItem.target = self
         menu.addItem(launchAtLoginItem)
+        automaticUpdatesItem.target = self
+        menu.addItem(automaticUpdatesItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Dynamic Notch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = Self.menuBarIcon
-        item.menu = menu
-        statusItem = item
+        return menu
+    }
+
+    @objc private func showAbout() {
+        NSApp.activate() // a menu bar app isn't active, so the panel would open behind other windows
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: Self.aboutCredits])
+    }
+
+    /// Links under the About panel's copyright line (which comes from NSHumanReadableCopyright).
+    private static let aboutCredits: NSAttributedString = {
+        let text = "hiiruki.moe\ngithub.com/hiiruki/DynamicNotch"
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        let credits = NSMutableAttributedString(
+            string: text, attributes: [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .paragraphStyle: centered]
+        )
+        for host in text.split(separator: "\n") {
+            credits.addAttribute(.link, value: "https://\(host)", range: (text as NSString).range(of: String(host)))
+        }
+        return credits
+    }()
+
+    @objc private func toggleAutomaticUpdates() {
+        updater.updater.automaticallyChecksForUpdates.toggle()
+    }
+
+    // Sparkle keeps a background app's scheduled update alert behind other windows; a Dock icon while it is up
+    // makes it findable (Sparkle's gentle reminder for dockless apps).
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverWillHandleShowingUpdate(
+        _ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState
+    ) {
+        NSApp.setActivationPolicy(.regular)
+    }
+
+    func standardUserDriverWillFinishUpdateSession() {
+        NSApp.setActivationPolicy(.accessory)
     }
 
     /// Menu bar glyph: a display outline with the notch. A template image, so it follows light and dark menu bars.
@@ -93,6 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         // Read live: the user can also flip it in System Settings › General › Login Items.
         launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        automaticUpdatesItem.state = updater.updater.automaticallyChecksForUpdates ? .on : .off
     }
 
     /// On by default, but only once: afterwards the menu toggle (or System Settings) decides.

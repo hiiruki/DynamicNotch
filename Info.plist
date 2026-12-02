@@ -7,13 +7,21 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.firman.DynamicNotch</string>
+	<string>moe.hiiruki.dynamicnotch</string>
 	<key>CFBundleName</key>
 	<string>Dynamic Notch</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.2</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 Hiiruki. All rights reserved.</string>
+	<key>SUFeedURL</key>
+	<string>https://github.com/hiiruki/DynamicNotch/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>2p2KcLnEEeoLYd71nN+rJXH7YTB/pTCDgjeBku01s7M=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Dynamic Notch listens to what is playing to animate the sound bars. Audio is analysed live and never recorded.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>

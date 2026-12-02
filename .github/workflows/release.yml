@@ -37,9 +37,20 @@ jobs:
         run: ./build.sh
       - name: Package
         run: ./package.sh
-      - name: Attach DMG to the release
+      - name: Sparkle feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          gh release view "$TAG" --json body --jq .body > build/release-notes.md
+          ./appcast.sh
+      # shortcut: the app reads releases/latest/download/appcast.xml, which 404s for the few minutes between
+      # release-please publishing the release and this upload; update checks in that window just fail quietly.
+      # Publish from a draft release here if that gap ever matters.
+      - name: Attach DMG and feed to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
           VERSION: ${{ needs.release-please.outputs.version }}
-        run: gh release upload "$TAG" "build/DynamicNotch-$VERSION.dmg" --clobber
+        run: gh release upload "$TAG" "build/DynamicNotch-$VERSION.dmg" build/appcast.xml --clobber

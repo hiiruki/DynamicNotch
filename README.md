@@ -42,6 +42,7 @@ When AirPods or other Bluetooth headphones connect, a ring shows their battery. 
 
 - Live activities stay as wide as the notch plus a 28 pt wing on each side, so menu bar icons beside the notch stay visible.
 - Launch at Login, toggled from the menu bar icon.
+- Updates itself with [Sparkle](https://sparkle-project.org): it checks once a day (toggle **Automatically Check for Updates** in the menu), or choose **Check for Updates…**.
 
 ## Requirements
 
@@ -58,6 +59,8 @@ Release builds are ad-hoc signed, not notarized, so macOS blocks the first launc
 ```sh
 xattr -dr com.apple.quarantine /Applications/DynamicNotch.app
 ```
+
+After that, new versions install themselves through Sparkle.
 
 ## Build and run
 
@@ -81,7 +84,9 @@ Versions follow [Semantic Versioning](https://semver.org) and are derived from [
 | `feat: …` | minor (0.1.0 → 0.2.0) |
 | `feat!: …` or a `BREAKING CHANGE:` footer | major (0.1.0 → 1.0.0) |
 
-Every push to `main` updates a release pull request with the next version and `CHANGELOG.md`. Merging it tags `vX.Y.Z`, publishes the GitHub release, and a macOS runner tests, builds and attaches the DMG. To pick a version yourself, add a `Release-As: 1.0.0` footer to a commit. `./package.sh` builds the same DMG locally.
+Every push to `main` updates a release pull request with the next version and `CHANGELOG.md`. Merging it tags `vX.Y.Z` and publishes the GitHub release. A macOS runner then tests, builds and attaches the DMG and `appcast.xml`, the Sparkle feed the app checks at `releases/latest/download/appcast.xml`. To pick a version yourself, add a `Release-As: 1.0.0` footer to a commit. `./package.sh` and `./appcast.sh` build the same DMG and feed locally.
+
+Updates are signed with an EdDSA key: the public half is `SUPublicEDKey` in `Info.plist`, the private half is the `SPARKLE_PRIVATE_KEY` Actions secret, backed up in the maintainer's login Keychain (account `dynamicnotch`). Without the private key, installed copies can no longer be updated.
 
 ## Permissions
 
@@ -95,5 +100,9 @@ Every push to `main` updates a release pull request with the next version and `C
 
 - Now Playing supports Spotify and Apple Music only. Other players (such as browsers) would need macOS's private Now Playing API, which macOS 15.4 and later restrict.
 - The sound bars react to everything the Mac plays, not just the music player.
-- Builds are ad-hoc signed, so macOS may ask for the permissions again after a rebuild.
+- Builds are ad-hoc signed, so macOS may ask for the permissions again after a rebuild or an update.
 - With the lid closed (no notch on screen), a stand-in notch is drawn in the menu bar.
+
+## Credits
+
+Made by [Hiiruki](https://hiiruki.moe). Updates by [Sparkle](https://sparkle-project.org) (MIT license, shipped in the app bundle).
