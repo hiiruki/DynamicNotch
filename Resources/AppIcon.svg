@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Dynamic Notch</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7F2E8"/>
+      <stop offset="1" stop-color="#E6D6BC"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="notch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1C1813"/>
+      <stop offset="1" stop-color="#3B332A"/>
+    </linearGradient>
+    <linearGradient id="notchRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.4" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.45"/>
+    </linearGradient>
+    <clipPath id="tileClip">
+      <rect x="100" y="100" width="824" height="824" rx="185"/>
+    </clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sheen)"/>
+  <!-- notch starts above the tile so the tile's own edge cuts it: no seam where they meet -->
+  <g clip-path="url(#tileClip)">
+    <path d="M312 40 H712 V236 A64 64 0 0 1 648 300 H376 A64 64 0 0 1 312 236 Z" fill="url(#notch)"/>
+    <path d="M314.5 40 V236 A61.5 61.5 0 0 0 376 297.5 H648 A61.5 61.5 0 0 0 709.5 236 V40" fill="none" stroke="url(#notchRim)" stroke-width="5"/>
+  </g>
+</svg>
