@@ -7,8 +7,9 @@ export TOOLCHAIN_DIR="${TOOLCHAIN_DIR:-$(xcode-select -p)}"
 swift build -c release
 APP=build/DynamicNotch.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/DynamicNotch "$APP/Contents/MacOS/"
 cp Info.plist "$APP/Contents/"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 codesign --force --sign - "$APP"
 echo "Built $APP"

@@ -52,10 +52,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Dynamic Notch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Dynamic Notch")
+        item.button?.image = Self.menuBarIcon
         item.menu = menu
         statusItem = item
     }
+
+    /// Menu bar glyph: a display outline with the notch. A template image, so it follows light and dark menu bars.
+    private static let menuBarIcon: NSImage = {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            let display = NSBezierPath(roundedRect: NSRect(x: 1.75, y: 3.75, width: 14.5, height: 10.5), xRadius: 2.5, yRadius: 2.5)
+            display.lineWidth = 1.5
+            display.stroke()
+            NSBezierPath(roundedRect: NSRect(x: 6.5, y: 10.5, width: 5, height: 4), xRadius: 1.2, yRadius: 1.2).fill()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Dynamic Notch"
+        return image
+    }()
 
     private func outputChanged(_ device: AudioOutputMonitor.Device) {
         media.meter.outputChanged()
