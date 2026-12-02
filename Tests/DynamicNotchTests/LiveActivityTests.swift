@@ -45,3 +45,67 @@ struct HeadphonesBatteryTests {
         #expect(HeadphonesMonitor.battery(inSystemProfilerJSON: none, address: "aa-bb-cc-dd-ee-ff") == nil)
     }
 }
+
+struct CountdownTimerTests {
+    private let start = Date(timeIntervalSinceReferenceDate: 0)
+
+    @Test func countsDownAndStopsAtZero() {
+        let timer = CountdownTimer(duration: 300, startingAt: start)
+        #expect(timer.remaining(at: start.addingTimeInterval(60)) == 240)
+        #expect(timer.remaining(at: start.addingTimeInterval(400)) == 0)
+    }
+
+    @Test func pauseFreezesAndResumeContinues() {
+        var timer = CountdownTimer(duration: 300, startingAt: start)
+        timer.pause(at: start.addingTimeInterval(60))
+        #expect(!timer.isRunning)
+        #expect(timer.remaining(at: start.addingTimeInterval(120)) == 240)
+        timer.resume(at: start.addingTimeInterval(120))
+        #expect(timer.remaining(at: start.addingTimeInterval(180)) == 180)
+    }
+
+    @Test func labelsFitTheirSlots() {
+        #expect(CountdownTimer.shortLabel(1500) == "25m")
+        #expect(CountdownTimer.shortLabel(241) == "5m")
+        #expect(CountdownTimer.shortLabel(44.2) == "45s")
+        #expect(CountdownTimer.clockLabel(299) == "4:59")
+        #expect(CountdownTimer.clockLabel(3723) == "1:02:03")
+    }
+}
+
+struct IslandModeTests {
+    private func model(playing: Bool, timer: Bool) -> NotchModel {
+        let model = NotchModel()
+        model.track = Track(app: .spotify, title: "Song", artist: "Artist", duration: 200, position: 0, playing: playing)
+        if timer { model.timer = CountdownTimer(duration: 60, startingAt: Date()) }
+        return model
+    }
+
+    @Test func musicAndTimerSplitAndSwipeSwapsThem() {
+        let model = model(playing: true, timer: true)
+        model.preferred = .timer
+        #expect(model.mode == .split(.timer, .music))
+        model.showNext()
+        #expect(model.mode == .split(.music, .timer))
+        model.hovering = true
+        #expect(model.mode == .expanded(.music))
+        model.showNext()
+        #expect(model.mode == .expanded(.timer))
+    }
+
+    @Test func pausedMusicLeavesTheTimerAloneUntilHovered() {
+        let model = model(playing: false, timer: true)
+        #expect(model.mode == .compact(.timer))
+        model.hovering = true
+        #expect(model.mode == .expanded(.music)) // preferred defaults to music; a paused track still expands
+    }
+
+    @Test func alertsCoverOngoingActivitiesAndSwipeNeedsTwo() {
+        let model = model(playing: true, timer: false)
+        model.activity = .charging(percent: 80)
+        #expect(model.mode == .activity)
+        model.activity = nil
+        model.showNext()
+        #expect(model.mode == .compact(.music))
+    }
+}

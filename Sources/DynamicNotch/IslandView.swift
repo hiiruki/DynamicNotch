@@ -3,24 +3,47 @@ import SwiftUI
 struct IslandView: View {
     let model: NotchModel
     let media: MediaController
+    let timers: TimerController
 
     var body: some View {
-        let expanded = model.mode == .expanded
-        content
-            .frame(width: model.size.width, height: model.size.height)
-            .background(.black)
-            .clipShape(NotchShape(topCornerRadius: expanded ? 14 : 4, bottomCornerRadius: expanded ? 24 : 13))
-            .shadow(color: .black.opacity(expanded ? 0.4 : 0), radius: 10, y: 4)
-            .animation(.spring(response: 0.35, dampingFraction: 0.75), value: model.mode)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        let mode = model.mode
+        let notch = model.notchSize
+        // Split: the island keeps only its left wing (shifted 12pt left) and the right wing's space holds the bubble.
+        let splitting = mode.detached != nil
+        ZStack(alignment: .top) {
+            content(mode)
+                .frame(width: splitting ? notch.width + 32 : model.size.width, height: model.size.height)
+                .background(.black)
+                .clipShape(NotchShape(topCornerRadius: mode.isExpanded ? 14 : 4, bottomCornerRadius: mode.isExpanded ? 24 : 13))
+                .overlay(alignment: .bottom) { pageDots(mode) }
+                .shadow(color: .black.opacity(mode.isExpanded ? 0.4 : 0), radius: 10, y: 4)
+                .offset(x: splitting ? -12 : 0)
+            bubble(mode)
+                .offset(x: notch.width / 2 + 17, y: (notch.height - 22) / 2) // 6pt right of the notch, 22pt wide
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.75), value: mode)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    @ViewBuilder private var content: some View {
-        switch model.mode {
+    @ViewBuilder private func content(_ mode: NotchModel.Mode) -> some View {
+        switch mode {
         case .idle:
             Color.clear
         case .activity:
             if let activity = model.activity { liveActivity(activity) }
+        case .compact(let ongoing):
+            compactView(ongoing)
+        case .split(let attached, _):
+            compact { minimal(attached, detached: false) } trailing: { EmptyView() }
+        case .expanded(.music):
+            if let track = model.track { Player(track: track, model: model, media: media) }
+        case .expanded(.timer):
+            if let timer = model.timer { TimerPanel(timer: timer, timers: timers, topInset: model.notchSize.height) }
+        }
+    }
+
+    @ViewBuilder private func compactView(_ ongoing: Ongoing) -> some View {
+        switch ongoing {
         case .music:
             compact {
                 Artwork(image: model.track?.thumbnail, corner: 3.5) // ≈22% of the side, like the iPhone island
@@ -28,10 +51,41 @@ struct IslandView: View {
                 AudioBars(meter: media.meter, tint: model.track?.tint)
             }
             .foregroundStyle(.white)
-        case .expanded:
-            if let track = model.track {
-                Player(track: track, model: model, media: media)
+        case .timer:
+            if let timer = model.timer {
+                compact { Image(systemName: "timer") } trailing: { TimerLabel(timer: timer) }
+                    .foregroundStyle(.orange)
             }
+        }
+    }
+
+    /// The detached circle a second ongoing activity gets, like the iPhone's split island.
+    private func bubble(_ mode: NotchModel.Mode) -> some View {
+        Circle().fill(.black)
+            .frame(width: 22, height: 22)
+            .overlay { if let detached = mode.detached { minimal(detached, detached: true) } }
+            .scaleEffect(mode.detached == nil ? 0.3 : 1)
+            .opacity(mode.detached == nil ? 0 : 1)
+    }
+
+    /// An ongoing activity's small form when sharing the island: artwork (or bars in the bubble), or a countdown ring.
+    @ViewBuilder private func minimal(_ ongoing: Ongoing, detached: Bool) -> some View {
+        switch ongoing {
+        case .music:
+            if detached {
+                AudioBars(meter: media.meter, tint: model.track?.tint).scaleEffect(0.7)
+            } else {
+                Artwork(image: model.track?.thumbnail, corner: 3.5)
+            }
+        case .timer:
+            if let timer = model.timer { TimerRing(timer: timer, size: detached ? 12 : 14) }
+        }
+    }
+
+    @ViewBuilder private func pageDots(_ mode: NotchModel.Mode) -> some View {
+        if case .expanded(let current) = mode, model.available.count > 1 {
+            PageDots(pages: Ongoing.allCases.filter(model.available.contains), current: current)
+                .padding(.bottom, 5)
         }
     }
 
@@ -48,9 +102,12 @@ struct IslandView: View {
                 .foregroundStyle(.red)
         case let .headphones(name, battery):
             compact { Image(systemName: headphonesSymbol(name)) } trailing: {
-                if let battery { BatteryRing(percent: battery) }
+                if let battery { ProgressRing(fraction: Double(battery) / 100, color: battery <= 20 ? .red : .green) }
             }
             .foregroundStyle(.white)
+        case .timerDone:
+            compact { Image(systemName: "bell.fill").symbolEffect(.pulse) } trailing: { Image(systemName: "checkmark") }
+                .foregroundStyle(.orange)
         }
     }
 
@@ -76,21 +133,6 @@ struct IslandView: View {
         }
         .font(.system(size: 11, weight: .semibold))
         .padding(.horizontal, 12) // 4pt ear + 8pt inset
-    }
-}
-
-/// Battery level as a ring, like the iPhone's AirPods live activity.
-struct BatteryRing: View {
-    let percent: Int
-
-    var body: some View {
-        Circle().stroke(.white.opacity(0.25), lineWidth: 2)
-            .overlay {
-                Circle().trim(from: 0, to: CGFloat(percent) / 100)
-                    .stroke(percent <= 20 ? Color.red : Color.green, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .frame(width: 14, height: 14)
     }
 }
 
