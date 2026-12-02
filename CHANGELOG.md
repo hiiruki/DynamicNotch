@@ -1,0 +1,35 @@
+# Changelog
+
+## 0.1.0 (2026-12-02)
+
+
+### Features
+
+* add Dynamic Island app for the MacBook notch ([cb135fa](https://github.com/hiiruki/DynamicNotch/commit/cb135fa989395cbb605ba114931f7d9100258332))
+* AirPods and battery live activities ([61f75a2](https://github.com/hiiruki/DynamicNotch/commit/61f75a2fba5e9c2be2157e2f94bb784d1b754fc5))
+* audio output live activity; sound bars follow the new output ([545c4bb](https://github.com/hiiruki/DynamicNotch/commit/545c4bbf6d73b473fed366e5bed7858560a0b76b))
+* **audio:** tint sound bars with a gradient from the album cover ([4c7aa5b](https://github.com/hiiruki/DynamicNotch/commit/4c7aa5bca324306f8c9bdeb1f3f47bda963ebb7d))
+* gradient app icon and notched-display menu bar glyph ([dbf1854](https://github.com/hiiruki/DynamicNotch/commit/dbf18548bbd644127da509206f14ac8ee32784df))
+* launch at login ([cb1864d](https://github.com/hiiruki/DynamicNotch/commit/cb1864d2ba13d6b2510d631c26ca30e63f4fa991))
+* **player:** click or drag the progress bar to seek ([608a764](https://github.com/hiiruki/DynamicNotch/commit/608a7645989670f6e805aeb666f661e79200b776))
+* **player:** open the source app when the island is clicked ([e7b6732](https://github.com/hiiruki/DynamicNotch/commit/e7b6732773cf6bff445295367826a11fd3ad8349))
+* show the app version in the menu bar menu ([8a43eb3](https://github.com/hiiruki/DynamicNotch/commit/8a43eb32d0f1756b7a65895fc077b2ccaba0d64c))
+* timer live activity, split island and swipe between activities ([23d3151](https://github.com/hiiruki/DynamicNotch/commit/23d3151d6a05fdcdffa3783ae3acfcf6e6960208))
+* **timer:** mirror the Clock app's timer; make the split bubble clickable ([d6802d7](https://github.com/hiiruki/DynamicNotch/commit/d6802d735f121db38ada991655c8cfd538be2047))
+
+
+### Bug Fixes
+
+* **audio:** match the iPhone island's sound-bar colour ([b6a3a6a](https://github.com/hiiruki/DynamicNotch/commit/b6a3a6aa53ac3694357158f2f8b398bd74065d1d))
+* **audio:** tint sound bars with the cover's dominant colour like iPhone ([380ed25](https://github.com/hiiruki/DynamicNotch/commit/380ed259982328c3044368ff6f55ff6cec16a5f7))
+* **headphones:** don't announce devices already connected at launch ([ae5bef3](https://github.com/hiiruki/DynamicNotch/commit/ae5bef36c0b2db5d2ceb6df3eb2354dd8e0854d7))
+* **island:** sharper album art with a subtler corner ([59b213b](https://github.com/hiiruki/DynamicNotch/commit/59b213b9625696350410c1f8570ad5c21a0204e2))
+* **layout:** inset live activities evenly with concentric rounded artwork ([20a75b0](https://github.com/hiiruki/DynamicNotch/commit/20a75b045198e24b64dbe833c6a994c3edcf6a30))
+* **layout:** keep live activities from covering menu bar items ([ba055f5](https://github.com/hiiruki/DynamicNotch/commit/ba055f5df855bc4a1db655aaf7597a26eba382ff))
+* **layout:** show live activities beside the notch like the iPhone island ([0a6403e](https://github.com/hiiruki/DynamicNotch/commit/0a6403e5f8d033290366772a6fc3b70dca3fdb43))
+* **player:** open the source app from the artwork, title and artist only ([13839a0](https://github.com/hiiruki/DynamicNotch/commit/13839a031aa7de3de8345c957ba3c36b3c2c0560))
+
+
+### Reverts
+
+* remove the timer, split island and swipe ([7da2012](https://github.com/hiiruki/DynamicNotch/commit/7da2012d7cd236a31b0e6e5e26e1115d3f4546c5))
