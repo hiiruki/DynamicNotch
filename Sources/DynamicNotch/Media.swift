@@ -1,5 +1,6 @@
 import CoreImage.CIFilterBuiltins
 import AppKit
+import os
 
 enum MediaApp: String, CaseIterable {
     case spotify = "Spotify", music = "Music"
@@ -42,7 +43,7 @@ enum MediaApp: String, CaseIterable {
         let art = r.atIndex(6)
         let artwork: NSImage?
         if self == .spotify {
-            artwork = art?.stringValue.flatMap(URL.init(string:)).flatMap { try? Data(contentsOf: $0) }.flatMap(NSImage.init(data:))
+            artwork = art?.stringValue.flatMap(URL.init(string:)).flatMap(spotifyCover)
         } else {
             artwork = art.flatMap { NSImage(data: $0.data) }
         }
@@ -95,6 +96,26 @@ extension NSImage {
         else { return nil }
         return NSImage(cgImage: scaled, size: NSSize(width: CGFloat(scaled.width) / 2, height: CGFloat(scaled.height) / 2))
     }
+}
+
+/// Last Spotify cover. Refresh runs on every player notification and hover, but the cover only changes with the track.
+/// Only touched on MediaController's serial queue.
+private var lastCover: (url: URL, image: NSImage)?
+
+/// Downloads run on the AppleScript queue, where play, pause and skip wait behind them: https only, capped at 5 s.
+private func spotifyCover(_ url: URL) -> NSImage? {
+    if let lastCover, lastCover.url == url { return lastCover.image }
+    guard url.scheme == "https" else { return nil }
+    let body = OSAllocatedUnfairLock<Data?>(initialState: nil)
+    let done = DispatchSemaphore(value: 0)
+    URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 5)) { data, _, _ in
+        body.withLock { $0 = data }
+        done.signal()
+    }.resume()
+    done.wait()
+    guard let image = body.withLock({ $0 }).flatMap(NSImage.init(data:)) else { return nil } // retried on the next refresh
+    lastCover = (url, image)
+    return image
 }
 
 private func runScript(_ source: String) -> NSAppleEventDescriptor? {
