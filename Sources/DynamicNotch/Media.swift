@@ -54,7 +54,7 @@ enum MediaApp: String, CaseIterable {
             position: r.atIndex(4)?.doubleValue ?? 0,
             playing: r.atIndex(5)?.booleanValue ?? false,
             artwork: artwork,
-            palette: artwork?.palette ?? []
+            tint: artwork?.barTint
         )
     }
 }
@@ -62,46 +62,22 @@ enum MediaApp: String, CaseIterable {
 private let ciContext = CIContext(options: [.workingColorSpace: NSNull()])
 
 extension NSImage {
-    /// Dominant colours of the cover's left and right halves, for the iPhone-style gradient on the sound bars.
-    var palette: [NSColor] {
-        guard let bitmap = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [] }
+    /// Sound-bar tint picked like the iPhone island: the whole cover's average colour, with the same
+    /// amount added to every channel so it keeps its tint but shows on black (darker covers get lifted more).
+    /// Fitted to iPhone captures: avg (115,93,92) → bars (178,158,156); avg (53,49,48) → bars (130,122,122).
+    var barTint: NSColor? {
+        guard let bitmap = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         let image = CIImage(cgImage: bitmap)
-        let halves = image.extent.divided(atDistance: image.extent.width / 2, from: .minXEdge)
-        return [halves.slice, halves.remainder].compactMap { dominantColor(of: image, in: $0) }
+        let average = CIFilter.areaAverage()
+        average.inputImage = image
+        average.extent = image.extent
+        guard let output = average.outputImage else { return nil }
+        var rgba = [Float](repeating: 0, count: 4)
+        ciContext.render(output, toBitmap: &rgba, rowBytes: 16, bounds: output.extent, format: .RGBAf, colorSpace: nil)
+        let lift = 0.344 - 0.21 * CGFloat(rgba[0..<3].max() ?? 0)
+        let lifted = { (channel: Float) in min(CGFloat(channel) + lift, 1) }
+        return NSColor(srgbRed: lifted(rgba[0]), green: lifted(rgba[1]), blue: lifted(rgba[2]), alpha: 1)
     }
-}
-
-/// Like the iPhone island: the k-means cluster covering the most of `rect`, skipping near-black background,
-/// with its real saturation kept and brightness lifted only enough to show on black.
-/// (Picking the most vivid cluster instead lets a small red title tint a grey cover.)
-private func dominantColor(of image: CIImage, in rect: CGRect) -> NSColor? {
-    let kMeans = CIFilter.kMeans()
-    kMeans.inputImage = image
-    kMeans.extent = rect
-    kMeans.count = 4
-    kMeans.passes = 5
-    guard let output = kMeans.outputImage else { return nil }
-    // Each output pixel is a cluster: RGB is its colour, alpha its share of the pixels.
-    let colors = floats(of: output.settingAlphaOne(in: output.extent))
-    let weights = floats(of: output)
-    let clusters = stride(from: 0, to: colors.count, by: 4).map { offset -> (color: NSColor, weight: Float) in
-        let color = NSColor(
-            red: CGFloat(colors[offset]), green: CGFloat(colors[offset + 1]), blue: CGFloat(colors[offset + 2]), alpha: 1
-        )
-        return (color, weights[offset + 3])
-    }
-    let visible = clusters.filter { $0.color.brightnessComponent > 0.15 }
-    guard let c = visible.max(by: { $0.weight < $1.weight })?.color
-        ?? clusters.max(by: { $0.color.brightnessComponent < $1.color.brightnessComponent })?.color
-    else { return nil }
-    return NSColor(hue: c.hueComponent, saturation: c.saturationComponent, brightness: max(c.brightnessComponent, 0.6), alpha: 1)
-}
-
-private func floats(of image: CIImage) -> [Float] {
-    var values = [Float](repeating: 0, count: 4 * Int(image.extent.width))
-    let rowBytes = values.count * MemoryLayout<Float>.size
-    ciContext.render(image, toBitmap: &values, rowBytes: rowBytes, bounds: image.extent, format: .RGBAf, colorSpace: nil)
-    return values
 }
 
 private func runScript(_ source: String) -> NSAppleEventDescriptor? {
