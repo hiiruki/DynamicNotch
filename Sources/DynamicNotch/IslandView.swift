@@ -3,23 +3,21 @@ import SwiftUI
 struct IslandView: View {
     let model: NotchModel
     let media: MediaController
-    let timers: TimerController
 
     var body: some View {
         let mode = model.mode
         let notch = model.notchSize
-        // Split: the island keeps only its left wing (shifted 12pt left) and the right wing's space holds the bubble.
         let splitting = mode.detached != nil
         ZStack(alignment: .top) {
             content(mode)
-                .frame(width: splitting ? notch.width + 32 : model.size.width, height: model.size.height)
+                .frame(width: splitting ? notch.width + NotchModel.splitIslandExtraWidth : model.size.width, height: model.size.height)
                 .background(.black)
                 .clipShape(NotchShape(topCornerRadius: mode.isExpanded ? 14 : 4, bottomCornerRadius: mode.isExpanded ? 24 : 13))
                 .overlay(alignment: .bottom) { pageDots(mode) }
                 .shadow(color: .black.opacity(mode.isExpanded ? 0.4 : 0), radius: 10, y: 4)
-                .offset(x: splitting ? -12 : 0)
+                .offset(x: splitting ? NotchModel.splitIslandShift : 0)
             bubble(mode)
-                .offset(x: notch.width / 2 + 17, y: (notch.height - 22) / 2) // 6pt right of the notch, 22pt wide
+                .offset(x: model.bubbleCenterX, y: (notch.height - NotchModel.bubbleDiameter) / 2)
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.75), value: mode)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -38,7 +36,7 @@ struct IslandView: View {
         case .expanded(.music):
             if let track = model.track { Player(track: track, model: model, media: media) }
         case .expanded(.timer):
-            if let timer = model.timer { TimerPanel(timer: timer, timers: timers, topInset: model.notchSize.height) }
+            if let timer = model.timer { TimerPanel(timer: timer, topInset: model.notchSize.height) }
         }
     }
 
@@ -60,12 +58,22 @@ struct IslandView: View {
     }
 
     /// The detached circle a second ongoing activity gets, like the iPhone's split island.
+    /// Clicking it opens that activity's app, separately from the island.
     private func bubble(_ mode: NotchModel.Mode) -> some View {
         Circle().fill(.black)
-            .frame(width: 22, height: 22)
+            .frame(width: NotchModel.bubbleDiameter, height: NotchModel.bubbleDiameter)
             .overlay { if let detached = mode.detached { minimal(detached, detached: true) } }
+            .contentShape(Circle())
+            .onTapGesture { if let detached = mode.detached { open(detached) } }
             .scaleEffect(mode.detached == nil ? 0.3 : 1)
             .opacity(mode.detached == nil ? 0 : 1)
+    }
+
+    private func open(_ ongoing: Ongoing) {
+        switch ongoing {
+        case .music: model.track?.app.open()
+        case .timer: ClockTimerMonitor.openClock()
+        }
     }
 
     /// An ongoing activity's small form when sharing the island: artwork (or bars in the bubble), or a countdown ring.

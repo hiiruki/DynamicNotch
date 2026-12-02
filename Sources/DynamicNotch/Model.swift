@@ -69,6 +69,13 @@ import Observation
         case .expanded(.timer): return CGSize(width: max(n.width + 120, 360), height: n.height + 76)
         }
     }
+
+    // Split layout, in points from the notch's centre: the island keeps only its left wing (28pt incl. ear) plus a
+    // 4pt right ear, so it's 32pt wider than the notch and sits 12pt left; the bubble is 6pt right of the notch.
+    static let splitIslandExtraWidth: CGFloat = 32
+    static let splitIslandShift: CGFloat = -12
+    static let bubbleDiameter: CGFloat = 22
+    var bubbleCenterX: CGFloat { notchSize.width / 2 + 6 + Self.bubbleDiameter / 2 }
 }
 
 /// Live activities that last (unlike `LiveActivity` alerts) and can share the island.

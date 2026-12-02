@@ -10,7 +10,7 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = NotchModel()
     private lazy var media = MediaController(model: model)
-    private lazy var timers = TimerController(model: model) { [weak self] in self?.show(.timerDone) }
+    private var clockTimer: ClockTimerMonitor?
     /// Horizontal trackpad distance in the current gesture, and whether it already switched activity.
     private var swipe: (distance: CGFloat, done: Bool) = (0, false)
     private var power: PowerMonitor?
@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.ignoresMouseEvents = true
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3) // above the menu bar
         panel.collectionBehavior = [.stationary, .canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        panel.contentView = FirstMouseHostingView(rootView: IslandView(model: model, media: media, timers: timers))
+        panel.contentView = FirstMouseHostingView(rootView: IslandView(model: model, media: media))
         layout()
         panel.orderFrontRegardless()
 
@@ -49,22 +49,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         power = PowerMonitor { [weak self] activity in self?.show(activity) }
         headphones = HeadphonesMonitor { [weak self] name, battery in self?.show(.headphones(name: name, battery: battery)) }
+        clockTimer = ClockTimerMonitor { [weak self] timer in self?.clockTimerChanged(timer) }
 
         enableLaunchAtLoginOnFirstRun()
         makeStatusItem()
     }
 
     private func makeStatusItem() {
-        let timerMenu = NSMenu()
-        for minutes in [1, 3, 5, 10, 15, 25, 30, 60] {
-            let item = NSMenuItem(title: "\(minutes) min", action: #selector(startTimer(_:)), keyEquivalent: "")
-            item.target = self
-            item.tag = minutes
-            timerMenu.addItem(item)
-        }
         let menu = NSMenu()
         menu.delegate = self
-        menu.addItem(withTitle: "Start Timer", action: nil, keyEquivalent: "").submenu = timerMenu
         launchAtLoginItem.target = self
         menu.addItem(launchAtLoginItem)
         menu.addItem(.separator())
@@ -75,8 +68,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
     }
 
-    @objc private func startTimer(_ sender: NSMenuItem) {
-        timers.start(minutes: sender.tag)
+    private func clockTimerChanged(_ timer: CountdownTimer?) {
+        let previous = model.timer
+        if previous == nil, timer != nil { model.preferred = .timer } // a new timer takes the island, like on iPhone
+        // Clock rings by itself; the island just shows the bell when a running timer ran out (not when cancelled).
+        if timer == nil, let end = previous?.endsAt, end.timeIntervalSinceNow < 2 { show(.timerDone) }
+        model.timer = timer
     }
 
     private func handleSwipe(_ event: NSEvent) {
@@ -144,17 +141,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CGRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
     }
 
+    /// The island's own rect; in split mode it's narrower and shifted left, with the bubble apart from it.
+    private func islandRect(on screen: NSScreen) -> CGRect {
+        guard model.mode.detached != nil else { return topCentered(model.size, on: screen) }
+        let width = model.notchSize.width + NotchModel.splitIslandExtraWidth
+        let height = model.size.height
+        let left = screen.frame.midX + NotchModel.splitIslandShift - width / 2
+        return CGRect(x: left, y: screen.frame.maxY - height, width: width, height: height)
+    }
+
+    private func bubbleRect(on screen: NSScreen) -> CGRect? {
+        guard model.mode.detached != nil else { return nil }
+        let diameter = NotchModel.bubbleDiameter
+        let top = screen.frame.maxY - (model.notchSize.height - diameter) / 2
+        return CGRect(x: screen.frame.midX + model.bubbleCenterX - diameter / 2, y: top - diameter, width: diameter, height: diameter)
+    }
+
     private func updateHover() {
         guard let screen else { return }
-        let island = topCentered(model.size, on: screen)
-        let inside = island.insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
+        let mouse = NSEvent.mouseLocation
+        // The bubble takes clicks of its own but doesn't expand the island.
+        let overBubble = bubbleRect(on: screen)?.contains(mouse) ?? false
+        let inside = !overBubble && islandRect(on: screen).insetBy(dx: -4, dy: -4).contains(mouse)
+        let takesMouse = inside || overBubble
+        if panel.ignoresMouseEvents == takesMouse {
+            panel.ignoresMouseEvents = !takesMouse
+            hoverTimer?.invalidate()
+            if takesMouse {
+                // While the panel takes the mouse, the global monitor goes quiet: poll until the cursor leaves.
+                hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.updateHover() }
+            }
+        }
         guard inside != model.hovering else { return }
         model.hovering = inside
-        panel.ignoresMouseEvents = !inside
-        hoverTimer?.invalidate()
         if inside {
-            // While the panel takes the mouse, the global monitor goes quiet: poll until the cursor leaves.
-            hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.updateHover() }
             if let app = model.track?.app { media.refresh(app) } // resync the progress bar
         } else {
             model.scrubbing = nil // the player collapsed mid-drag, so the gesture never ended
