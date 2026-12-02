@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/hiiruki/DynamicNotch/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+
+### Features
+
+* Sparkle auto-updates, About panel and Hiiruki app metadata ([57165af](https://github.com/hiiruki/DynamicNotch/commit/57165af8a18b3f4b85e7db1a7a51fa222634bff2))
+
 ## 0.1.0 (2026-12-02)
 
 
