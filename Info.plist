@@ -22,6 +22,10 @@
 	<string>2p2KcLnEEeoLYd71nN+rJXH7YTB/pTCDgjeBku01s7M=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Dynamic Notch listens to what is playing to animate the sound bars. Audio is analysed live and never recorded.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
