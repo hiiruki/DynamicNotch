@@ -1,10 +1,10 @@
 # Tests and builds every push, so a broken main shows up before its release PR is merged
 # (a release whose build fails leaves releases/latest without appcast.xml, and every update check fails).
+# Push only: release-please's PRs come from the Actions bot, whose pull_request runs wait for manual approval.
 name: CI
 
 on:
   push:
-  pull_request:
 
 permissions:
   contents: read
