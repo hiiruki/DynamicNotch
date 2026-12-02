@@ -42,7 +42,7 @@ When AirPods or other Bluetooth headphones connect, a ring shows their battery. 
 
 - Live activities stay as wide as the notch plus a 28 pt wing on each side, so menu bar icons beside the notch stay visible.
 - Launch at Login, toggled from the menu bar icon.
-- Updates itself with [Sparkle](https://sparkle-project.org): it checks once a day (toggle **Automatically Check for Updates** in the menu), or choose **Check for Updates…**.
+- Updates itself with [Sparkle](https://sparkle-project.org): it checks once a day (toggle **Automatically Check for Updates** in the menu) and posts a notification when a new version is ready, or choose **Check for Updates…**.
 
 ## Requirements
 

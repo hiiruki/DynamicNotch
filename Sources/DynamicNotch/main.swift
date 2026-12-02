@@ -1,6 +1,5 @@
 import AppKit
 import ServiceManagement
-import Sparkle
 import SwiftUI
 
 /// Lets the media buttons react to the first click even though the panel never becomes key.
@@ -8,7 +7,7 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDriverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = NotchModel()
     private lazy var media = MediaController(model: model)
     private var power: PowerMonitor?
@@ -24,7 +23,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
     private let automaticUpdatesItem = NSMenuItem(
         title: "Automatically Check for Updates", action: #selector(AppDelegate.toggleAutomaticUpdates), keyEquivalent: ""
     )
-    private lazy var updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
+    private let updater = Updater()
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        updater.start()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         panel.isOpaque = false
@@ -61,9 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
         menu.delegate = self
         let about = menu.addItem(withTitle: "About Dynamic Notch", action: #selector(showAbout), keyEquivalent: "")
         about.target = self
-        let check = menu.addItem(
-            withTitle: "Check for Updates…", action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: ""
-        )
+        let check = menu.addItem(withTitle: "Check for Updates…", action: #selector(Updater.checkForUpdates), keyEquivalent: "")
         check.target = updater
         menu.addItem(.separator())
         launchAtLoginItem.target = self
@@ -95,21 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
     }()
 
     @objc private func toggleAutomaticUpdates() {
-        updater.updater.automaticallyChecksForUpdates.toggle()
-    }
-
-    // Sparkle keeps a background app's scheduled update alert behind other windows; a Dock icon while it is up
-    // makes it findable (Sparkle's gentle reminder for dockless apps).
-    var supportsGentleScheduledUpdateReminders: Bool { true }
-
-    func standardUserDriverWillHandleShowingUpdate(
-        _ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState
-    ) {
-        NSApp.setActivationPolicy(.regular)
-    }
-
-    func standardUserDriverWillFinishUpdateSession() {
-        NSApp.setActivationPolicy(.accessory)
+        updater.automaticallyChecks.toggle()
     }
 
     /// Menu bar glyph: a display outline with the notch. A template image, so it follows light and dark menu bars.
@@ -145,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
     func menuNeedsUpdate(_ menu: NSMenu) {
         // Read live: the user can also flip it in System Settings › General › Login Items.
         launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        automaticUpdatesItem.state = updater.updater.automaticallyChecksForUpdates ? .on : .off
+        automaticUpdatesItem.state = updater.automaticallyChecks ? .on : .off
     }
 
     /// On by default, but only once: afterwards the menu toggle (or System Settings) decides.
