@@ -1,2 +1,9 @@
 .build/
 build/
+# macOS / Xcode clutter
+.DS_Store
+.swiftpm/
+xcuserdata/
+DerivedData/
+# Intermediate folder when regenerating Resources/AppIcon.icns
+*.iconset/
