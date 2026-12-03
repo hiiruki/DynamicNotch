@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/hiiruki/DynamicNotch/compare/v0.10.0...v0.10.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **lockscreen:** keep your wallpaper once the music has been paused too long ([631659e](https://github.com/hiiruki/DynamicNotch/commit/631659e6f3869f0f6e6c5e9f5947762422426b78))
+
 ## [0.10.0](https://github.com/hiiruki/DynamicNotch/compare/v0.9.4...v0.10.0) (2026-12-03)
 
 
