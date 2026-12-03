@@ -125,7 +125,7 @@ The app is signed with the hardened runtime, so other programs can't inject code
 
 - Now Playing supports Spotify and Apple Music only. Other players (such as browsers) would need macOS's private Now Playing API, which macOS 15.4 and later restrict.
 - macOS has no public API for drawing on the lock screen. The lock screen uses private SkyLight calls, as boring.notch does, so a macOS update could stop it from showing.
-- Nothing can be drawn between the lock screen's wallpaper and its clock, so Full Album Art covers the system clock with its own and also covers the account picture and password field. Touch ID and typing the password still work.
+- Nothing can be drawn between the lock screen's wallpaper and its clock or login controls, so Full Album Art covers the system clock with its own and leaves a soft opening around the account picture and password field, where the real wallpaper shows.
 - The sound bars react to everything the Mac plays, not just the music player.
 - Builds are ad-hoc signed, so macOS may ask for the permissions again after a rebuild or an update.
 - With the lid closed (no notch on screen), a stand-in notch is drawn in the menu bar.

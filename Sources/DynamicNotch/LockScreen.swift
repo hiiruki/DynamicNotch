@@ -143,8 +143,9 @@ struct LockScreenView: View {
     }
 }
 
-/// The cover stretched over the whole lock screen, softened just enough that a 640 px image doesn't show its pixels.
-/// The account picture and password field stay on top: macOS draws them above this level.
+/// The cover stretched over the lock screen, softened just enough that a 640 px image doesn't show its pixels.
+/// Nothing can sit under the system's lock screen UI, so a feathered opening at the bottom lets the real
+/// account picture, Touch ID prompt and password field show through.
 private struct Backdrop: View {
     let cover: NSImage
 
@@ -155,6 +156,15 @@ private struct Backdrop: View {
             .overlay { Image(nsImage: cover).resizable().scaledToFill().padding(-36).blur(radius: 12, opaque: true) }
             .clipped()
             .overlay(.black.opacity(0.15))
+            .mask {
+                // Centred where macOS puts the account picture, name and password field (~110 pt above the bottom),
+                // and only as large as they are, so little of the real wallpaper shows.
+                Rectangle()
+                    .overlay(alignment: .bottom) {
+                        Ellipse().frame(width: 340, height: 220).blur(radius: 30).blendMode(.destinationOut)
+                    }
+                    .compositingGroup()
+            }
     }
 }
 
