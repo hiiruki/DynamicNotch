@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/hiiruki/DynamicNotch/compare/v0.12.0...v0.13.0) (2026-12-03)
+
+
+### Features
+
+* **player:** repeat one song in Music, with the repeat.1 icon ([3120300](https://github.com/hiiruki/DynamicNotch/commit/3120300098522b6b27be15b38955fbd04e2966cb))
+
 ## [0.12.0](https://github.com/hiiruki/DynamicNotch/compare/v0.11.1...v0.12.0) (2026-12-03)
 
 
