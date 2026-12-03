@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/hiiruki/DynamicNotch/compare/v0.8.3...v0.9.0) (2026-12-03)
+
+
+### Features
+
+* lock screen clock font, Reset to Defaults and an About pane ([b376bd0](https://github.com/hiiruki/DynamicNotch/commit/b376bd003d100f6b2ab93c28f8d20a96464db761))
+
 ## [0.8.3](https://github.com/hiiruki/DynamicNotch/compare/v0.8.2...v0.8.3) (2026-12-03)
 
 
