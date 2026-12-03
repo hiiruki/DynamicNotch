@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/hiiruki/DynamicNotch/compare/v0.9.0...v0.9.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* keep permissions across updates, and harden player, weather and lock screen ([d28430c](https://github.com/hiiruki/DynamicNotch/commit/d28430c7a8134c054c23231f97f2e7cfcc428762))
+
 ## [0.9.0](https://github.com/hiiruki/DynamicNotch/compare/v0.8.3...v0.9.0) (2026-12-03)
 
 
