@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.4](https://github.com/hiiruki/DynamicNotch/compare/v0.9.3...v0.9.4) (2026-12-03)
+
+
+### Performance Improvements
+
+* **player:** fetch a new Spotify track's cover and explicit flag in parallel ([62c2f25](https://github.com/hiiruki/DynamicNotch/commit/62c2f254345a733e75bd885966ce4ad6b0819758))
+
 ## [0.9.3](https://github.com/hiiruki/DynamicNotch/compare/v0.9.2...v0.9.3) (2026-12-03)
 
 
