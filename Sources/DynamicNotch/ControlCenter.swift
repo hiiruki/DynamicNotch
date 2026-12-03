@@ -11,6 +11,8 @@ enum Setting {
     static let showOnLockScreen = "showOnLockScreen"
     static let lockScreenWeather = "lockScreenWeather"
     static let lockScreenArtwork = "lockScreenArtwork"
+    /// Seconds the album art stays the wallpaper while paused; 0 keeps it until unlock.
+    static let lockScreenArtworkPaused = "lockScreenArtworkPaused"
     static let glassStyle = "glassStyle"
     static let glassTint = "glassTint"
     /// Sparkle's own key, so the toggle and Sparkle agree.
@@ -18,7 +20,7 @@ enum Setting {
 
     static let defaults: [String: Any] = [
         nowPlaying: true, batteryAlerts: true, headphonesAlerts: true, outputAlerts: true,
-        showOnLockScreen: true, lockScreenWeather: true, lockScreenArtwork: true,
+        showOnLockScreen: true, lockScreenWeather: true, lockScreenArtwork: true, lockScreenArtworkPaused: 60.0,
         glassStyle: GlassStyle.regular.rawValue, glassTint: 0.1
     ]
 

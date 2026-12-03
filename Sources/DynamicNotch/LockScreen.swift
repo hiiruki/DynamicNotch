@@ -40,6 +40,8 @@ private struct LockScreenSpace {
 @Observable final class LockScreen {
     /// Battery of connected Bluetooth headphones, read each time the screen locks.
     private(set) var headphones: (name: String, battery: Int)?
+    /// Whether the cover is the wallpaper now, so the overlay shows it large too.
+    private(set) var showsArt = false
     @ObservationIgnored let weather = WeatherMonitor()
     @ObservationIgnored private let model: NotchModel
     @ObservationIgnored private let media: MediaController
@@ -50,6 +52,9 @@ private struct LockScreenSpace {
     @ObservationIgnored private var isLocked = false
     /// The track whose cover is the wallpaper now, so play/pause refreshes don't set it again.
     @ObservationIgnored private var coverTrack: String?
+    /// Counts down while the music is paused; once it fires, the wallpaper is back until it plays again.
+    @ObservationIgnored private var pauseTimer: DispatchWorkItem?
+    @ObservationIgnored private var pausedTooLong = false
 
     /// Weather only when it's shown, and only while unlocked: the location prompt can't be answered on the lock screen.
     func refreshWeather() {
@@ -79,25 +84,45 @@ private struct LockScreenSpace {
 
     private func unlocked() {
         isLocked = false
-        coverTrack = nil
+        pauseTimer?.cancel()
+        pauseTimer = nil
+        pausedTooLong = false
+        hideCover()
         window.orderOut(nil)
-        LockWallpaper.restore()
     }
 
-    /// Keeps the wallpaper on the current track's cover while locked, and puts the real one back when music stops.
+    /// Keeps the wallpaper on the current track's cover while locked, and puts the real one back when music stops
+    /// or stays paused longer than the Control Center setting (counted from the pause, or the lock if later).
     private func followCover() {
         guard isLocked else { return }
         let track = withObservationTracking { model.track } onChange: { [weak self] in
             DispatchQueue.main.async { self?.followCover() }
         }
-        guard Setting.isOn(Setting.lockScreenArtwork), let track, let cover = track.cover else {
-            coverTrack = nil
-            return LockWallpaper.restore()
+        let limit = UserDefaults.standard.double(forKey: Setting.lockScreenArtworkPaused)
+        if track?.playing == true {
+            pauseTimer?.cancel()
+            pauseTimer = nil
+            pausedTooLong = false
+        } else if track != nil, pauseTimer == nil, limit > 0 {
+            let timer = DispatchWorkItem { [weak self] in
+                self?.pausedTooLong = true
+                self?.followCover()
+            }
+            pauseTimer = timer
+            DispatchQueue.main.asyncAfter(deadline: .now() + limit, execute: timer)
         }
+        guard Setting.isOn(Setting.lockScreenArtwork), !pausedTooLong, let track, let cover = track.cover else { return hideCover() }
+        showsArt = true
         let key = "\(track.app.rawValue)\u{0}\(track.title)\u{0}\(track.artist)"
         guard key != coverTrack else { return }
         coverTrack = key
         LockWallpaper.show(cover)
+    }
+
+    private func hideCover() {
+        showsArt = false
+        coverTrack = nil
+        LockWallpaper.restore()
     }
 
     private func locked() {
@@ -129,12 +154,11 @@ struct LockScreenView: View {
     let power: PowerMonitor
 
     @AppStorage(Setting.lockScreenWeather) private var showsWeather = true
-    @AppStorage(Setting.lockScreenArtwork) private var artworkMode = true
     @AppStorage(Setting.glassStyle) private var glassStyle = GlassStyle.regular
     @AppStorage(Setting.glassTint) private var glassTint = 0.1
 
     var body: some View {
-        let cover = artworkMode ? model.track?.cover : nil
+        let cover = lock.showsArt ? model.track?.cover : nil
         VStack(spacing: 0) {
             status.padding(.top, 262) // just under the system clock
             if let cover {

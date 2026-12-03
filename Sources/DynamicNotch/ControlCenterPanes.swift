@@ -126,6 +126,7 @@ struct LockScreenPane: View {
     @AppStorage(Setting.showOnLockScreen) private var enabled = true
     @AppStorage(Setting.lockScreenWeather) private var weather = true
     @AppStorage(Setting.lockScreenArtwork) private var artwork = true
+    @AppStorage(Setting.lockScreenArtworkPaused) private var artworkPaused = 60.0
     @AppStorage(ClockFont.key, store: ClockFont.preferences) private var clockFont = ClockFont.soft
     @AppStorage(ClockFont.weightKey, store: ClockFont.preferences) private var clockWeight = 640.0
 
@@ -145,6 +146,14 @@ struct LockScreenPane: View {
                     isOn: $artwork
                 )
                 .disabled(!enabled)
+                Picker("Wallpaper Back After Pausing For", selection: $artworkPaused) {
+                    Text("30 Seconds").tag(30.0)
+                    Text("1 Minute").tag(60.0)
+                    Text("5 Minutes").tag(300.0)
+                    Text("15 Minutes").tag(900.0)
+                    Text("Never").tag(0.0)
+                }
+                .disabled(!enabled || !artwork)
             }
             .onChange(of: enabled) { lockScreen.refreshWeather() }
             .onChange(of: weather) { lockScreen.refreshWeather() }
