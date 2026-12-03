@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/hiiruki/DynamicNotch/compare/v0.9.4...v0.10.0) (2026-12-03)
+
+
+### Features
+
+* **lockscreen:** put the wallpaper back when the music stays paused ([c3b3ed8](https://github.com/hiiruki/DynamicNotch/commit/c3b3ed8d51a74ba3c6d848df7a0c5614b4f666b0))
+
 ## [0.9.4](https://github.com/hiiruki/DynamicNotch/compare/v0.9.3...v0.9.4) (2026-12-03)
 
 
