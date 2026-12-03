@@ -18,7 +18,7 @@ final class AudioMeter {
     private var procID: AudioDeviceIOProcID?
     private let queue = DispatchQueue(label: "DynamicNotch.audio", qos: .userInteractive)
 
-    // DSP state: written in start() before the IOProc runs, then only touched on `queue`.
+    // DSP state: only touched on `queue` (start() hands `bins` over through it).
     private var bins: [Range<Int>] = []
     private let dft: vDSP.DiscreteFourierTransform<Float>
     private let window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: n, isHalfWindow: false)
@@ -64,9 +64,10 @@ final class AudioMeter {
         else { NSLog("DynamicNotch: audio tap unavailable (permission?)"); return stop() }
 
         let rate = Float(format.mSampleRate > 0 ? format.mSampleRate : 48000)
-        bins = zip(Self.edges, Self.edges.dropFirst()).map { low, high in
+        let bins = zip(Self.edges, Self.edges.dropFirst()).map { low, high in
             max(1, Int(low / rate * Float(Self.n)))..<min(Self.n / 2, Int(high / rate * Float(Self.n)))
         }
+        queue.sync { self.bins = bins } // after an output switch, the old device's last IOProc may still be reading them
 
         let description: [String: Any] = [
             kAudioAggregateDeviceNameKey: "Dynamic Notch Meter",
