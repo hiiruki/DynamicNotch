@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/hiiruki/DynamicNotch/compare/v0.4.0...v0.5.0) (2026-12-03)
+
+
+### Features
+
+* **player:** show Spotify's explicit badge before the artist ([0dfe749](https://github.com/hiiruki/DynamicNotch/commit/0dfe749f0c0c85c873fd8857a0b77b8f19e1d551))
+
 ## [0.4.0](https://github.com/hiiruki/DynamicNotch/compare/v0.3.1...v0.4.0) (2026-12-02)
 
 
