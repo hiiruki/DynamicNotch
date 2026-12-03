@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.2](https://github.com/hiiruki/DynamicNotch/compare/v0.9.1...v0.9.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **audio:** don't race the meter when the output changes mid-song ([5b6b2fc](https://github.com/hiiruki/DynamicNotch/commit/5b6b2fcca3471e1b3400b1960619553eb1f2b511))
+
+
+### Performance Improvements
+
+* **player:** smaller covers, idle bars when paused or the display sleeps ([5ec6c55](https://github.com/hiiruki/DynamicNotch/commit/5ec6c5556e630400e9e3c3ca506d241f512f5fb6))
+
 ## [0.9.1](https://github.com/hiiruki/DynamicNotch/compare/v0.9.0...v0.9.1) (2026-12-03)
 
 
