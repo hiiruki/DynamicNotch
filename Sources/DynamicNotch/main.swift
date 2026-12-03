@@ -3,6 +3,15 @@ import SwiftUI
 
 /// Lets the media buttons react to the first click even though the panel never becomes key.
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+    required init(rootView: Content) {
+        super.init(rootView: rootView)
+        // The panels keep fixed frames, so skip re-measuring the SwiftUI tree for Auto Layout on every frame the sound bars draw.
+        sizingOptions = []
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is unused") }
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 

@@ -149,23 +149,74 @@ struct Artwork: View {
 }
 
 /// iPhone-style level bars: five frequency bands of what is actually playing, tinted from the album cover.
-struct AudioBars: View {
+/// Plain layers on a display link: redrawing them through SwiftUI 30 times a second kept the main thread at ~13% CPU.
+struct AudioBars: NSViewRepresentable {
     let meter: AudioMeter
     let tint: NSColor?
     let playing: Bool
 
-    var body: some View {
-        // Paused, the bars lie flat and stop redrawing: the meter is off then anyway.
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing)) { _ in
-            let levels = playing ? meter.levels : [Float](repeating: 0, count: AudioMeter.bands)
-            HStack(spacing: 1.5) {
-                ForEach(0..<AudioMeter.bands, id: \.self) { i in
-                    Capsule().frame(width: 2, height: 3 + 13 * CGFloat(levels[i]))
-                }
-            }
-            .foregroundStyle(Color(nsColor: tint ?? .white))
+    func makeNSView(context: Context) -> AudioBarsView { AudioBarsView(meter: meter) }
+
+    func updateNSView(_ view: AudioBarsView, context: Context) {
+        view.tint = tint ?? .white
+        view.playing = playing
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: AudioBarsView, context: Context) -> CGSize? {
+        CGSize(width: CGFloat(AudioMeter.bands) * 3.5 - 1.5, height: 16)
+    }
+}
+
+final class AudioBarsView: NSView {
+    private let meter: AudioMeter
+    private let bars = (0..<AudioMeter.bands).map { _ in CALayer() }
+    private var link: CADisplayLink?
+    var tint = NSColor.white {
+        didSet { bars.forEach { $0.backgroundColor = tint.cgColor } }
+    }
+    /// Paused, the bars lie flat and the display link stops: the meter is off then anyway.
+    var playing = false {
+        didSet { if playing != oldValue { follow() } }
+    }
+
+    init(meter: AudioMeter) {
+        self.meter = meter
+        super.init(frame: .zero)
+        wantsLayer = true
+        for bar in bars {
+            bar.cornerRadius = 1
+            bar.backgroundColor = tint.cgColor
+            layer?.addSublayer(bar)
         }
-        .frame(height: 16)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is unused") }
+
+    override func viewDidMoveToWindow() { follow() }
+    override func layout() { step() }
+
+    /// Runs the display link only while playing and on screen.
+    private func follow() {
+        link?.invalidate()
+        link = nil
+        step()
+        guard playing, window != nil else { return }
+        let link = displayLink(target: self, selector: #selector(step))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    @objc private func step() {
+        let levels = playing ? meter.levels : [Float](repeating: 0, count: AudioMeter.bands)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (i, (bar, level)) in zip(bars, levels).enumerated() {
+            let height = 3 + 13 * CGFloat(level)
+            bar.frame = CGRect(x: CGFloat(i) * 3.5, y: (bounds.height - height) / 2, width: 2, height: height)
+        }
+        CATransaction.commit()
     }
 }
 
