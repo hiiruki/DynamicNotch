@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage.CIFilterBuiltins
 
 /// Full Album Art: the lock screen shows the desktop picture, and nothing can be drawn between that picture and the
 /// account picture / password field, so the cover becomes the desktop picture while the Mac is locked.
@@ -19,8 +20,7 @@ enum LockWallpaper {
             try files.createDirectory(at: folder, withIntermediateDirectories: true)
             // A second track while locked keeps the backup of the real wallpaper, not of the previous cover.
             if !files.fileExists(atPath: backup.path) { try files.copyItem(at: store, to: backup) }
-            guard let png = cover.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:])
-            else { return }
+            guard let png = softened(cover) else { return }
             removeCovers()
             // A new name per cover: the same URL would be taken as unchanged.
             let file = folder.appending(path: "Lock Screen Cover \(UUID().uuidString).png")
@@ -33,6 +33,20 @@ enum LockWallpaper {
             NSLog("DynamicNotch: lock screen cover failed: \(error)")
             restore()
         }
+    }
+
+    /// The cover blurred and dimmed a little, so it stays a backdrop behind the clock and the sharp cover above the player.
+    private static func softened(_ cover: NSImage) -> Data? {
+        guard let source = cover.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let image = CIImage(cgImage: source)
+        let blur = CIFilter.gaussianBlur()
+        blur.inputImage = image.clampedToExtent() // no fade to transparent at the edges
+        blur.radius = Float(image.extent.width) * 0.015 // ~20 pt once stretched over the screen
+        let dim = CIFilter.exposureAdjust()
+        dim.inputImage = blur.outputImage
+        dim.ev = -0.4
+        guard let output = dim.outputImage, let result = CIContext().createCGImage(output, from: image.extent) else { return nil }
+        return NSBitmapImageRep(cgImage: result).representation(using: .png, properties: [:])
     }
 
     /// Puts the saved wallpaper store back and restarts WallpaperAgent so it reads it. Does nothing if nothing was swapped.

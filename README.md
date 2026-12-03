@@ -50,7 +50,7 @@ When the Mac is locked, a status line under the clock shows the weather, the bat
 
 <p align="center"><img src="docs/showcase/lockscreen.png" width="480" alt="Weather, battery and a glass player on the lock screen"></p>
 
-With **Full Album Art** on, the cover becomes the lock screen wallpaper while music plays and sits large above the player, under the system clock, account picture and password field. Your own wallpaper is put back when you unlock.
+With **Full Album Art** on, a blurred, slightly dimmed copy of the cover becomes the lock screen wallpaper while music plays, and the cover itself sits large above the player, under the system clock, account picture and password field. Your own wallpaper is put back when you unlock.
 
 <p align="center"><img src="docs/showcase/lockscreen-art.png" width="480" alt="The album cover filling the lock screen above the player"></p>
 
