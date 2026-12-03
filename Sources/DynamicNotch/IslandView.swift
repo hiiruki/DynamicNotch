@@ -252,10 +252,16 @@ struct Player: View {
                 AudioBars(meter: media.meter, tint: track.tint, playing: track.playing)
             }
             SeekBar(track: track, model: model, media: media)
-            HStack(spacing: 36) {
-                control("backward.fill", "previous track")
-                control(track.playing ? "pause.fill" : "play.fill", "playpause").font(.system(size: 22))
-                control("forward.fill", "next track")
+            HStack(spacing: 0) {
+                mode("shuffle", "Shuffle", isOn: track.shuffling, toggle: media.toggleShuffle)
+                Spacer(minLength: 0)
+                HStack(spacing: 36) {
+                    control("backward.fill", "previous track")
+                    control(track.playing ? "pause.fill" : "play.fill", "playpause").font(.system(size: 22))
+                    control("forward.fill", "next track")
+                }
+                Spacer(minLength: 0)
+                mode("repeat", "Repeat", isOn: track.repeating, toggle: media.toggleRepeat)
             }
             .font(.system(size: 16))
             .foregroundStyle(.white)
@@ -265,6 +271,19 @@ struct Player: View {
     private func control(_ symbol: String, _ command: String) -> some View {
         Button { media.send(command, to: track.app) } label: { Image(systemName: symbol) }
             .buttonStyle(.plain)
+    }
+
+    /// Shuffle or repeat; MediaController shows the new state right away, as the players apply it a moment later.
+    private func mode(_ symbol: String, _ name: String, isOn: Bool, toggle: @escaping () -> Void) -> some View {
+        Button(action: toggle) {
+            // A plain button only takes clicks on the glyph's own pixels, too small a target at this size.
+            Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).frame(width: 28, height: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(isOn ? 1 : 0.4)
+        .help(name)
+        .accessibilityLabel(name)
+        .accessibilityValue(isOn ? "On" : "Off")
     }
 }
 

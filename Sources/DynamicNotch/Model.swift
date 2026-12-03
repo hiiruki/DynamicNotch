@@ -58,6 +58,8 @@ struct Track {
     var duration: Double
     var position: Double
     var playing: Bool
+    var shuffling = false
+    var repeating = false
     /// Spotify's "E" badge; Music's AppleScript doesn't expose it, so it stays false there.
     var explicit = false
     /// Cover sized for the expanded player, and a smaller copy for the compact island.

@@ -15,14 +15,22 @@ enum MediaApp: String, CaseIterable {
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 
-    /// Returns {title, artist, duration (s), position (s), playing, artwork (URL string for Spotify, raw image data for Music)},
-    /// plus the track URI for Spotify.
+    /// Spotify and Music have no common way to flip shuffle or repeat in AppleScript, so the player sets the new state.
+    func shuffleCommand(enabled: Bool) -> String { self == .spotify ? "set shuffling to \(enabled)" : "set shuffle enabled to \(enabled)" }
+    /// Music's repeat has a one-song mode too; the button switches between off and the whole list or album.
+    func repeatCommand(enabled: Bool) -> String {
+        self == .spotify ? "set repeating to \(enabled)" : "set song repeat to \(enabled ? "all" : "off")"
+    }
+
+    /// Returns {title, artist, duration (s), position (s), playing, shuffle, repeat,
+    /// artwork (URL string for Spotify, raw image data for Music)}, plus the track URI for Spotify.
     private var script: String {
         switch self {
         case .spotify: return """
             tell application "Spotify"
                 set t to current track
-                return {name of t, artist of t, (duration of t) / 1000, player position, player state is playing, artwork url of t, id of t}
+                return {name of t, artist of t, (duration of t) / 1000, player position, player state is playing, ¬
+                    shuffling, repeating, artwork url of t, id of t}
             end tell
             """
         case .music: return """
@@ -32,7 +40,8 @@ enum MediaApp: String, CaseIterable {
                 try
                     set art to raw data of artwork 1 of t
                 end try
-                return {name of t, artist of t, duration of t, player position, player state is playing, art}
+                return {name of t, artist of t, duration of t, player position, player state is playing, ¬
+                    shuffle enabled, song repeat is not off, art}
             end tell
             """
         }
@@ -40,15 +49,15 @@ enum MediaApp: String, CaseIterable {
 
     /// Blocking: runs AppleScript (and downloads Spotify artwork and explicit flag). Call off the main thread.
     func fetch() -> Track? {
-        guard let r = runScript(script), r.numberOfItems >= 6 else { return nil }
+        guard let r = runScript(script), r.numberOfItems >= 8 else { return nil }
         let title = r.atIndex(1)?.stringValue ?? "", artist = r.atIndex(2)?.stringValue ?? ""
-        let art = r.atIndex(6)
+        let art = r.atIndex(8)
         // Refreshes run on every player event and hover, so the cover is only decoded and resized when the track changes.
         let key = "\(rawValue)\u{0}\(title)\u{0}\(artist)"
         var cover = lastCover.flatMap { $0.track == key ? $0 : nil }
         // Started before the explicit lookup, so a track change waits for one round trip, not two in a row.
         let coverDownload = cover == nil && self == .spotify ? art?.stringValue.flatMap(URL.init(string:)).map(startDownload) : nil
-        let explicit = self == .spotify ? r.atIndex(7)?.stringValue.map(spotifyExplicit) ?? false : false
+        let explicit = self == .spotify ? r.atIndex(9)?.stringValue.map(spotifyExplicit) ?? false : false
         if cover == nil {
             let image = self == .spotify
                 ? coverDownload?().flatMap(NSImage.init(data:))
@@ -63,6 +72,8 @@ enum MediaApp: String, CaseIterable {
             duration: r.atIndex(3)?.doubleValue ?? 0,
             position: r.atIndex(4)?.doubleValue ?? 0,
             playing: r.atIndex(5)?.booleanValue ?? false,
+            shuffling: r.atIndex(6)?.booleanValue ?? false,
+            repeating: r.atIndex(7)?.booleanValue ?? false,
             explicit: explicit,
             artwork: cover?.artwork,
             thumbnail: cover?.thumbnail,
@@ -176,6 +187,8 @@ final class MediaController {
     // NSAppleScript is not thread-safe: keep every script on one serial queue.
     private let queue = DispatchQueue(label: "DynamicNotch.applescript")
     private var screensAsleep = false
+    /// When shuffle or repeat was last switched: players apply it a moment later, and reads in between show the old state.
+    private var modesSwitchedAt = Date.distantPast
 
     init(model: NotchModel) {
         self.model = model
@@ -226,10 +239,31 @@ final class MediaController {
         send("set player position to \(String(format: "%.2f", seconds))", to: app)
     }
 
+    func toggleShuffle() {
+        guard var track = model.track else { return }
+        track.shuffling.toggle()
+        switchModes(of: track, command: track.app.shuffleCommand(enabled: track.shuffling))
+    }
+
+    func toggleRepeat() {
+        guard var track = model.track else { return }
+        track.repeating.toggle()
+        switchModes(of: track, command: track.app.repeatCommand(enabled: track.repeating))
+    }
+
+    private func switchModes(of track: Track, command: String) {
+        model.track = track
+        modesSwitchedAt = Date()
+        send(command, to: track.app)
+    }
+
     private func apply(_ track: Track?, from app: MediaApp) {
-        guard let track, Setting.isOn(Setting.nowPlaying) else { return clear(app) }
+        guard var track, Setting.isOn(Setting.nowPlaying) else { return clear(app) }
         // A paused player must not steal the island from one that is playing.
         if let current = model.track, current.app != app, current.playing, !track.playing { return }
+        if let current = model.track, current.app == app, Date().timeIntervalSince(modesSwitchedAt) < 2 {
+            (track.shuffling, track.repeating) = (current.shuffling, current.repeating)
+        }
         model.track = track
         updateMeter()
     }

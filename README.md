@@ -24,7 +24,7 @@ While Spotify or Apple Music plays, the album artwork and live sound bars sit ei
 
 ### Player
 
-Hover over the notch to expand it: artwork, title and artist, a seek bar you can click or drag, and previous / play-pause / next. Explicit Spotify tracks show an **E** badge before the artist, like in Spotify. Click the artwork or title to jump to Spotify or Music.
+Hover over the notch to expand it: artwork, title and artist, a seek bar you can click or drag, previous / play-pause / next, and shuffle and repeat on either side (lit when on). Explicit Spotify tracks show an **E** badge before the artist, like in Spotify. Click the artwork or title to jump to Spotify or Music.
 
 <p align="center"><img src="docs/showcase/player.png" width="560" alt="Expanded player with seek bar and controls"></p>
 
@@ -116,7 +116,7 @@ The app is signed with the hardened runtime, so other programs can't inject code
 
 | Prompt | Why |
 | --- | --- |
-| Automation (Spotify, Music) | Read the current track; play, pause, skip and seek. |
+| Automation (Spotify, Music) | Read the current track; play, pause, skip, seek, shuffle and repeat. |
 | System Audio Recording | Live sound bars. Audio is analysed in memory and never recorded. macOS shows its recording indicator while music plays. |
 | Bluetooth | AirPods and headphones battery. |
 | Location | Weather on the lock screen, from [Open-Meteo](https://open-meteo.com). Only the coordinates are sent. |
