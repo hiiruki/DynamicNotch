@@ -11,7 +11,7 @@ enum Setting {
     static let showOnLockScreen = "showOnLockScreen"
     static let lockScreenWeather = "lockScreenWeather"
     static let lockScreenArtwork = "lockScreenArtwork"
-    /// Seconds the album art stays the wallpaper while paused; 0 keeps it until unlock.
+    /// Seconds the lock screen keeps the player and album art while paused; 0 keeps them until unlock.
     static let lockScreenArtworkPaused = "lockScreenArtworkPaused"
     static let glassStyle = "glassStyle"
     static let glassTint = "glassTint"

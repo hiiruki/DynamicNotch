@@ -52,9 +52,9 @@ private struct LockScreenSpace {
     @ObservationIgnored private var isLocked = false
     /// The track whose cover is the wallpaper now, so play/pause refreshes don't set it again.
     @ObservationIgnored private var coverTrack: String?
-    /// Counts down while the music is paused; once it fires, the wallpaper is back until it plays again.
+    /// Counts down while the music is paused; once it fires, the player and album art leave the lock screen until it plays again.
     @ObservationIgnored private var pauseTimer: DispatchWorkItem?
-    @ObservationIgnored private var pausedTooLong = false
+    private(set) var pausedTooLong = false
 
     /// Weather only when it's shown, and only while unlocked: the location prompt can't be answered on the lock screen.
     func refreshWeather() {
@@ -177,7 +177,7 @@ struct LockScreenView: View {
             } else {
                 Spacer()
             }
-            if let track = model.track {
+            if let track = model.track, !lock.pausedTooLong {
                 Player(track: track, model: model, media: media, showsArtwork: cover == nil)
                     .padding(EdgeInsets(top: 20, leading: 22, bottom: 16, trailing: 22))
                     .frame(width: 420)

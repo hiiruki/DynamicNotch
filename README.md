@@ -50,7 +50,7 @@ When the Mac is locked, a status line under the clock shows the weather, the bat
 
 <p align="center"><img src="docs/showcase/lockscreen.png" width="480" alt="Weather, battery and a glass player on the lock screen"></p>
 
-With **Full Album Art** on, a blurred, slightly dimmed copy of the cover becomes the lock screen wallpaper while music plays, and the cover itself sits large above the player, under the system clock, account picture and password field. Your own wallpaper is put back when you unlock, or once the music has been paused for longer than the time picked in the Lock Screen pane (1 minute by default; the cover returns when it plays again). The lock screen clock's font and weight (New York is the serif) can be picked in the Control Center's Lock Screen pane; it's the same setting as System Settings › Wallpaper › Clock.
+With **Full Album Art** on, a blurred, slightly dimmed copy of the cover becomes the lock screen wallpaper while music plays, and the cover itself sits large above the player, under the system clock, account picture and password field. Your own wallpaper is put back when you unlock. Once the music has been paused for longer than the time picked in the Lock Screen pane (1 minute by default), the player and album art leave the lock screen and your wallpaper is back; they return when it plays again. The lock screen clock's font and weight (New York is the serif) can be picked in the Control Center's Lock Screen pane; it's the same setting as System Settings › Wallpaper › Clock.
 
 <p align="center"><img src="docs/showcase/lockscreen-art.png" width="480" alt="The album cover filling the lock screen above the player"></p>
 

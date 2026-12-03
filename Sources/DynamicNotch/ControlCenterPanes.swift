@@ -146,14 +146,14 @@ struct LockScreenPane: View {
                     isOn: $artwork
                 )
                 .disabled(!enabled)
-                Picker("Wallpaper Back After Pausing For", selection: $artworkPaused) {
+                Picker("Hide Music After Pausing For", selection: $artworkPaused) {
                     Text("30 Seconds").tag(30.0)
                     Text("1 Minute").tag(60.0)
                     Text("5 Minutes").tag(300.0)
                     Text("15 Minutes").tag(900.0)
                     Text("Never").tag(0.0)
                 }
-                .disabled(!enabled || !artwork)
+                .disabled(!enabled)
             }
             .onChange(of: enabled) { lockScreen.refreshWeather() }
             .onChange(of: weather) { lockScreen.refreshWeather() }
