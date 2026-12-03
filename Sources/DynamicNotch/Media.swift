@@ -43,13 +43,15 @@ enum MediaApp: String, CaseIterable {
         guard let r = runScript(script), r.numberOfItems >= 6 else { return nil }
         let title = r.atIndex(1)?.stringValue ?? "", artist = r.atIndex(2)?.stringValue ?? ""
         let art = r.atIndex(6)
-        let explicit = self == .spotify ? r.atIndex(7)?.stringValue.map(spotifyExplicit) ?? false : false
         // Refreshes run on every player event and hover, so the cover is only decoded and resized when the track changes.
         let key = "\(rawValue)\u{0}\(title)\u{0}\(artist)"
         var cover = lastCover.flatMap { $0.track == key ? $0 : nil }
+        // Started before the explicit lookup, so a track change waits for one round trip, not two in a row.
+        let coverDownload = cover == nil && self == .spotify ? art?.stringValue.flatMap(URL.init(string:)).map(startDownload) : nil
+        let explicit = self == .spotify ? r.atIndex(7)?.stringValue.map(spotifyExplicit) ?? false : false
         if cover == nil {
             let image = self == .spotify
-                ? art?.stringValue.flatMap(URL.init(string:)).flatMap(spotifyCover)
+                ? coverDownload?().flatMap(NSImage.init(data:))
                 : art.flatMap { NSImage(data: $0.data) }
             cover = image.map { CoverSizes(track: key, image: $0) }
             if cover != nil { lastCover = cover } // a failed download is retried on the next refresh
@@ -133,20 +135,19 @@ private var lastExplicit: (uri: String, explicit: Bool)?
 
 /// Downloads run on the AppleScript queue, where play, pause and skip wait behind them: https only, capped at 5 s.
 /// Anything but a 200 (rate limits, server errors) counts as no answer, so it's retried rather than cached.
-private func download(_ url: URL) -> Data? {
-    guard url.scheme == "https" else { return nil }
+/// Starts the download right away; the returned closure waits for it, once.
+private func startDownload(_ url: URL) -> () -> Data? {
+    guard url.scheme == "https" else { return { nil } }
     let body = OSAllocatedUnfairLock<Data?>(initialState: nil)
     let done = DispatchSemaphore(value: 0)
     URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 5)) { data, response, _ in
         if (response as? HTTPURLResponse)?.statusCode == 200 { body.withLock { $0 = data } }
         done.signal()
     }.resume()
-    done.wait()
-    return body.withLock { $0 }
-}
-
-private func spotifyCover(_ url: URL) -> NSImage? {
-    download(url).flatMap(NSImage.init(data:))
+    return {
+        done.wait()
+        return body.withLock { $0 }
+    }
 }
 
 /// Spotify's AppleScript has no explicit flag, but the public embed page of the track carries `"isExplicit":true`.
@@ -155,7 +156,7 @@ private func spotifyExplicit(_ uri: String) -> Bool {
     // Local files and episodes have no track embed page.
     let prefix = "spotify:track:"
     guard uri.hasPrefix(prefix), let url = URL(string: "https://open.spotify.com/embed/track/\(uri.dropFirst(prefix.count))"),
-          let page = download(url) else { return false } // retried on the next refresh
+          let page = startDownload(url)() else { return false } // retried on the next refresh
     let explicit = page.range(of: Data(#""isExplicit":true"#.utf8)) != nil
     lastExplicit = (uri, explicit)
     return explicit
