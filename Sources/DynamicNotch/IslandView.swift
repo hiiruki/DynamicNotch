@@ -261,7 +261,10 @@ struct Player: View {
                     control("forward.fill", "next track")
                 }
                 Spacer(minLength: 0)
-                mode("repeat", "Repeat", isOn: track.repeating, toggle: media.toggleRepeat)
+                mode(
+                    track.repeatMode == .one ? "repeat.1" : "repeat", "Repeat", isOn: track.repeatMode != .off,
+                    value: track.repeatMode == .one ? "One song" : nil, toggle: media.toggleRepeat
+                )
             }
             .font(.system(size: 16))
             .foregroundStyle(.white)
@@ -274,7 +277,7 @@ struct Player: View {
     }
 
     /// Shuffle or repeat; MediaController shows the new state right away, as the players apply it a moment later.
-    private func mode(_ symbol: String, _ name: String, isOn: Bool, toggle: @escaping () -> Void) -> some View {
+    private func mode(_ symbol: String, _ name: String, isOn: Bool, value: String? = nil, toggle: @escaping () -> Void) -> some View {
         Button(action: toggle) {
             // A plain button only takes clicks on the glyph's own pixels, too small a target at this size.
             Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).frame(width: 28, height: 28).contentShape(Rectangle())
@@ -283,7 +286,7 @@ struct Player: View {
         .opacity(isOn ? 1 : 0.4)
         .help(name)
         .accessibilityLabel(name)
-        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityValue(value ?? (isOn ? "On" : "Off"))
     }
 }
 

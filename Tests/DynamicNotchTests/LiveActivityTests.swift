@@ -116,3 +116,13 @@ struct WeatherTests {
         #expect(try WeatherMonitor.current(fromForecast: Data(json.utf8)).symbol == "cloud.rain")
     }
 }
+
+struct RepeatModeTests {
+    @Test func musicCyclesThroughOneSongSpotifyOnlyOnAndOff() {
+        #expect(MediaApp.music.repeatMode(after: .off) == .all)
+        #expect(MediaApp.music.repeatMode(after: .all) == .one)
+        #expect(MediaApp.music.repeatMode(after: .one) == .off)
+        #expect(MediaApp.spotify.repeatMode(after: .off) == .all)
+        #expect(MediaApp.spotify.repeatMode(after: .all) == .off)
+    }
+}

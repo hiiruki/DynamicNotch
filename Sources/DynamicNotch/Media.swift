@@ -17,9 +17,14 @@ enum MediaApp: String, CaseIterable {
 
     /// Spotify and Music have no common way to flip shuffle or repeat in AppleScript, so the player sets the new state.
     func shuffleCommand(enabled: Bool) -> String { self == .spotify ? "set shuffling to \(enabled)" : "set shuffle enabled to \(enabled)" }
-    /// Music's repeat has a one-song mode too; the button switches between off and the whole list or album.
-    func repeatCommand(enabled: Bool) -> String {
-        self == .spotify ? "set repeating to \(enabled)" : "set song repeat to \(enabled ? "all" : "off")"
+    /// The mode the repeat button moves to, in the order the player's own button cycles through.
+    /// Spotify's AppleScript only has repeat on or off, and reports repeating one song as on.
+    func repeatMode(after mode: RepeatMode) -> RepeatMode {
+        let modes: [RepeatMode] = self == .spotify ? [.off, .all] : [.off, .all, .one]
+        return modes[((modes.firstIndex(of: mode) ?? 0) + 1) % modes.count]
+    }
+    func repeatCommand(_ mode: RepeatMode) -> String {
+        self == .spotify ? "set repeating to \(mode != .off)" : "set song repeat to \(mode.rawValue)"
     }
 
     /// Returns {title, artist, duration (s), position (s), playing, shuffle, repeat,
@@ -41,7 +46,7 @@ enum MediaApp: String, CaseIterable {
                     set art to raw data of artwork 1 of t
                 end try
                 return {name of t, artist of t, duration of t, player position, player state is playing, ¬
-                    shuffle enabled, song repeat is not off, art}
+                    shuffle enabled, song repeat as text, art}
             end tell
             """
         }
@@ -73,7 +78,9 @@ enum MediaApp: String, CaseIterable {
             position: r.atIndex(4)?.doubleValue ?? 0,
             playing: r.atIndex(5)?.booleanValue ?? false,
             shuffling: r.atIndex(6)?.booleanValue ?? false,
-            repeating: r.atIndex(7)?.booleanValue ?? false,
+            repeatMode: self == .spotify
+                ? (r.atIndex(7)?.booleanValue == true ? .all : .off)
+                : r.atIndex(7)?.stringValue.flatMap(RepeatMode.init(rawValue:)) ?? .off,
             explicit: explicit,
             artwork: cover?.artwork,
             thumbnail: cover?.thumbnail,
@@ -247,8 +254,8 @@ final class MediaController {
 
     func toggleRepeat() {
         guard var track = model.track else { return }
-        track.repeating.toggle()
-        switchModes(of: track, command: track.app.repeatCommand(enabled: track.repeating))
+        track.repeatMode = track.app.repeatMode(after: track.repeatMode)
+        switchModes(of: track, command: track.app.repeatCommand(track.repeatMode))
     }
 
     private func switchModes(of track: Track, command: String) {
@@ -262,7 +269,7 @@ final class MediaController {
         // A paused player must not steal the island from one that is playing.
         if let current = model.track, current.app != app, current.playing, !track.playing { return }
         if let current = model.track, current.app == app, Date().timeIntervalSince(modesSwitchedAt) < 2 {
-            (track.shuffling, track.repeating) = (current.shuffling, current.repeating)
+            (track.shuffling, track.repeatMode) = (current.shuffling, current.repeatMode)
         }
         model.track = track
         updateMeter()

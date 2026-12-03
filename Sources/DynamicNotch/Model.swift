@@ -51,6 +51,11 @@ enum LiveActivity: Equatable {
     }
 }
 
+/// Like Spotify's and Music's repeat button: off, the whole list or album, or the current song.
+enum RepeatMode: String {
+    case off, all, one
+}
+
 struct Track {
     var app: MediaApp
     var title: String
@@ -59,7 +64,7 @@ struct Track {
     var position: Double
     var playing: Bool
     var shuffling = false
-    var repeating = false
+    var repeatMode = RepeatMode.off
     /// Spotify's "E" badge; Music's AppleScript doesn't expose it, so it stays false there.
     var explicit = false
     /// Cover sized for the expanded player, and a smaller copy for the compact island.
