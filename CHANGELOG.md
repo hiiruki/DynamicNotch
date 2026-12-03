@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/hiiruki/DynamicNotch/compare/v0.8.0...v0.8.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **lockscreen:** show the account picture and password field over full album art ([6a32ce7](https://github.com/hiiruki/DynamicNotch/commit/6a32ce72f61df33c8cefc212ff59a80fd685af00))
+
 ## [0.8.0](https://github.com/hiiruki/DynamicNotch/compare/v0.7.1...v0.8.0) (2026-12-03)
 
 
