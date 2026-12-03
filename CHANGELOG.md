@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/hiiruki/DynamicNotch/compare/v0.10.1...v0.11.0) (2026-12-03)
+
+
+### Features
+
+* **lockscreen:** hide the player too once the music has been paused too long ([dee082d](https://github.com/hiiruki/DynamicNotch/commit/dee082dbb8285ad09a482b5c4447fbd4a3738430))
+
 ## [0.10.1](https://github.com/hiiruki/DynamicNotch/compare/v0.10.0...v0.10.1) (2026-12-03)
 
 
