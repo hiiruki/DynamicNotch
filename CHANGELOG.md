@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/hiiruki/DynamicNotch/compare/v0.5.0...v0.6.0) (2026-12-03)
+
+
+### Features
+
+* weather, battery and a Liquid Glass player on the lock screen ([1de2392](https://github.com/hiiruki/DynamicNotch/commit/1de2392a7873344e8ad32429ffe23bdbc9bd1992))
+
 ## [0.5.0](https://github.com/hiiruki/DynamicNotch/compare/v0.4.0...v0.5.0) (2026-12-03)
 
 
