@@ -80,6 +80,25 @@ struct IntroTests {
     }
 }
 
+struct LockWallpaperTests {
+    @Test func secondTrackKeepsTheRealWallpaperAndUnlockPutsItBack() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let files = LockWallpaper.Files(store: folder.appending(path: "Index.plist"), folder: folder.appending(path: "DynamicNotch"))
+        let original = Data("the user's wallpaper".utf8)
+        try original.write(to: files.store)
+
+        try LockWallpaper.backUp(files)
+        try Data("first cover".utf8).write(to: files.store) // what setDesktopImageURL leaves in the store
+        try LockWallpaper.backUp(files) // the next track while still locked
+        try LockWallpaper.putBack(files)
+
+        #expect(try Data(contentsOf: files.store) == original)
+        #expect(!FileManager.default.fileExists(atPath: files.backup.path)) // a later launch mustn't restore it again
+    }
+}
+
 struct WeatherTests {
     @Test func symbolsByWMOCodeAndDaylight() {
         #expect(WeatherMonitor.symbol(code: 0, isDay: true) == "sun.max")

@@ -41,28 +41,31 @@ enum MediaApp: String, CaseIterable {
     /// Blocking: runs AppleScript (and downloads Spotify artwork and explicit flag). Call off the main thread.
     func fetch() -> Track? {
         guard let r = runScript(script), r.numberOfItems >= 6 else { return nil }
+        let title = r.atIndex(1)?.stringValue ?? "", artist = r.atIndex(2)?.stringValue ?? ""
         let art = r.atIndex(6)
-        let artwork: NSImage?
-        var explicit = false
-        if self == .spotify {
-            artwork = art?.stringValue.flatMap(URL.init(string:)).flatMap(spotifyCover)
-            explicit = r.atIndex(7)?.stringValue.map(spotifyExplicit) ?? false
-        } else {
-            artwork = art.flatMap { NSImage(data: $0.data) }
+        let explicit = self == .spotify ? r.atIndex(7)?.stringValue.map(spotifyExplicit) ?? false : false
+        // Refreshes run on every player event and hover, so the cover is only decoded and resized when the track changes.
+        let key = "\(rawValue)\u{0}\(title)\u{0}\(artist)"
+        var cover = lastCover.flatMap { $0.track == key ? $0 : nil }
+        if cover == nil {
+            let image = self == .spotify
+                ? art?.stringValue.flatMap(URL.init(string:)).flatMap(spotifyCover)
+                : art.flatMap { NSImage(data: $0.data) }
+            cover = image.map { CoverSizes(track: key, image: $0) }
+            if cover != nil { lastCover = cover } // a failed download is retried on the next refresh
         }
         return Track(
             app: self,
-            title: r.atIndex(1)?.stringValue ?? "",
-            artist: r.atIndex(2)?.stringValue ?? "",
+            title: title,
+            artist: artist,
             duration: r.atIndex(3)?.doubleValue ?? 0,
             position: r.atIndex(4)?.doubleValue ?? 0,
             playing: r.atIndex(5)?.booleanValue ?? false,
             explicit: explicit,
-            // Pre-sized for the 52pt player and 16pt compact frames in IslandView.
-            artwork: artwork?.downsampled(toPoints: 52),
-            thumbnail: artwork?.downsampled(toPoints: 16),
-            cover: artwork,
-            tint: artwork?.barTint
+            artwork: cover?.artwork,
+            thumbnail: cover?.thumbnail,
+            cover: cover?.image,
+            tint: cover?.tint
         )
     }
 }
@@ -103,19 +106,36 @@ extension NSImage {
     }
 }
 
-/// Last Spotify cover. Refresh runs on every player notification and hover, but the cover only changes with the track.
-/// Only touched on MediaController's serial queue.
-private var lastCover: (url: URL, image: NSImage)?
+/// The cover in the sizes the island draws. Pre-sized for the 52pt player and 16pt compact frames in IslandView.
+private struct CoverSizes {
+    let track: String
+    let image: NSImage
+    let artwork: NSImage?
+    let thumbnail: NSImage?
+    let tint: NSColor?
+
+    init(track: String, image: NSImage) {
+        self.track = track
+        self.image = image
+        artwork = image.downsampled(toPoints: 52)
+        thumbnail = image.downsampled(toPoints: 16)
+        tint = image.barTint
+    }
+}
+
+/// Last track's cover. Only touched on MediaController's serial queue.
+private var lastCover: CoverSizes?
 /// Explicit flag of the last Spotify track, cached the same way.
 private var lastExplicit: (uri: String, explicit: Bool)?
 
 /// Downloads run on the AppleScript queue, where play, pause and skip wait behind them: https only, capped at 5 s.
+/// Anything but a 200 (rate limits, server errors) counts as no answer, so it's retried rather than cached.
 private func download(_ url: URL) -> Data? {
     guard url.scheme == "https" else { return nil }
     let body = OSAllocatedUnfairLock<Data?>(initialState: nil)
     let done = DispatchSemaphore(value: 0)
-    URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 5)) { data, _, _ in
-        body.withLock { $0 = data }
+    URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 5)) { data, response, _ in
+        if (response as? HTTPURLResponse)?.statusCode == 200 { body.withLock { $0 = data } }
         done.signal()
     }.resume()
     done.wait()
@@ -123,10 +143,7 @@ private func download(_ url: URL) -> Data? {
 }
 
 private func spotifyCover(_ url: URL) -> NSImage? {
-    if let lastCover, lastCover.url == url { return lastCover.image }
-    guard let image = download(url).flatMap(NSImage.init(data:)) else { return nil } // retried on the next refresh
-    lastCover = (url, image)
-    return image
+    download(url).flatMap(NSImage.init(data:))
 }
 
 /// Spotify's AppleScript has no explicit flag, but the public embed page of the track carries `"isExplicit":true`.

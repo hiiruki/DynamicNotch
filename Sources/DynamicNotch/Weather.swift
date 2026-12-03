@@ -57,7 +57,9 @@ private struct OpenMeteoResponse: Decodable {
     }
 
     private func fetch(at coordinate: CLLocationCoordinate2D) async {
-        let query = "latitude=\(coordinate.latitude)&longitude=\(coordinate.longitude)&current=temperature_2m,weather_code,is_day"
+        // Two decimals (~1 km) is all the weather needs; the exact position stays on the Mac.
+        let (latitude, longitude) = (String(format: "%.2f", coordinate.latitude), String(format: "%.2f", coordinate.longitude))
+        let query = "latitude=\(latitude)&longitude=\(longitude)&current=temperature_2m,weather_code,is_day"
         guard let url = URL(string: "https://api.open-meteo.com/v1/forecast?\(query)") else { return }
         do {
             let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10))

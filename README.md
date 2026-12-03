@@ -76,13 +76,13 @@ Dynamic Notch is a regular app as well as a menu bar icon: open it from the Dock
 
 Download `DynamicNotch-<version>.dmg` from [Releases](https://github.com/hiiruki/DynamicNotch/releases) and drag the app to Applications.
 
-Release builds are ad-hoc signed, not notarized, so macOS blocks the first launch. Open it anyway from **System Settings › Privacy & Security › Open Anyway**, or run:
+Release builds are signed with a self-signed certificate, not notarized, so macOS blocks the first launch. Open it anyway from **System Settings › Privacy & Security › Open Anyway**, or run:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/DynamicNotch.app
 ```
 
-After that, new versions install themselves through Sparkle.
+After that, new versions install themselves through Sparkle and keep the permissions you've already given.
 
 ## Build and run
 
@@ -127,7 +127,7 @@ The app is signed with the hardened runtime, so other programs can't inject code
 - macOS has no public API for drawing on the lock screen. The lock screen uses private SkyLight calls, as boring.notch does, so a macOS update could stop it from showing.
 - Nothing can be drawn between the lock screen's wallpaper and its clock or login controls, so Full Album Art swaps the desktop picture while the Mac is locked. Because macOS has no API to read back its wallpaper choice, the wallpaper settings file (`~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`) is backed up and restored as-is on unlock; if the app quits or crashes while locked, it's restored at the next launch.
 - The sound bars react to everything the Mac plays, not just the music player.
-- Builds are ad-hoc signed, so macOS may ask for the permissions again after a rebuild or an update.
+- Builds are signed with a self-signed certificate ("Dynamic Notch Self-Signed"), so permissions carry over between updates. Updating from 0.9.0 or earlier (ad-hoc signed) asks for them once more. `build.sh` falls back to ad-hoc signing on Macs without that certificate, where every rebuild asks again.
 - With the lid closed (no notch on screen), a stand-in notch is drawn in the menu bar.
 
 ## Credits

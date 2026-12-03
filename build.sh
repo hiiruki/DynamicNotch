@@ -19,7 +19,17 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 # commit count, so every release build gets a higher one.
 plutil -replace CFBundleShortVersionString -string "$(cat version.txt)" "$APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$(git rev-list --count HEAD 2>/dev/null || echo 1)" "$APP/Contents/Info.plist"
+# A stable signing identity keeps macOS permissions (Bluetooth, location, Automation, audio) across updates: ad-hoc
+# signatures change with every build, so macOS treats each build as a new app and asks again. CI sets
+# CODESIGN_IDENTITY and must have it; elsewhere the self-signed certificate is used if installed, else ad-hoc.
+if [ -n "$CODESIGN_IDENTITY" ]; then
+    IDENTITY=$CODESIGN_IDENTITY
+elif security find-certificate -c "Dynamic Notch Self-Signed" >/dev/null 2>&1; then
+    IDENTITY="Dynamic Notch Self-Signed"
+else
+    IDENTITY=-
+fi
 # Hardened runtime: refuses injected code (DYLD_INSERT_LIBRARIES and friends) that would otherwise run with this
 # app's System Audio Recording and Automation permissions.
-codesign --force --options runtime --entitlements DynamicNotch.entitlements --sign - "$APP"
+codesign --force --options runtime --entitlements DynamicNotch.entitlements --sign "$IDENTITY" "$APP"
 echo "Built $APP"
