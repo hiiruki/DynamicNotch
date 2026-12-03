@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/hiiruki/DynamicNotch/compare/v0.8.1...v0.8.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **lockscreen:** full album art as the real lock screen wallpaper ([0594283](https://github.com/hiiruki/DynamicNotch/commit/05942835a10a0ffb8d53ab648229f7269dd29643))
+
 ## [0.8.1](https://github.com/hiiruki/DynamicNotch/compare/v0.8.0...v0.8.1) (2026-12-03)
 
 
