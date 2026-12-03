@@ -32,6 +32,48 @@ enum GlassStyle: String, CaseIterable, Identifiable {
     var title: String { rawValue.capitalized }
 }
 
+/// The system lock screen clock's font, as in System Settings › Wallpaper › Clock; loginwindow keeps it in its preferences.
+enum ClockFont: String, CaseIterable, Identifiable {
+    case soft, rounded, rail, stencil, newYork, slab
+
+    static let preferences = UserDefaults(suiteName: "com.apple.loginwindow")
+    static let key = "ClockFontIdentifier"
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .soft: "Default"
+        case .rounded: "Rounded"
+        case .rail: "Rail"
+        case .stencil: "Stencil"
+        case .newYork: "New York (Serif)"
+        case .slab: "Slab"
+        }
+    }
+
+    /// Thickness range System Settings offers for each font (Rail has one weight); macOS's default is 640.
+    var weights: ClosedRange<Double>? {
+        switch self {
+        case .rail: nil
+        case .newYork, .slab: 300...860
+        case .soft, .rounded, .stencil: 110...860
+        }
+    }
+
+    static let weightKey = "ClockFontWeight"
+
+    /// Each font has its own weight range, so a new font starts at its default weight.
+    static func clearWeight() {
+        preferences?.removeObject(forKey: weightKey)
+    }
+
+    static func reset() {
+        preferences?.removeObject(forKey: key)
+        clearWeight()
+    }
+}
+
 extension View {
     /// The app's glass, used by the lock screen player and the Control Center window: Liquid Glass (regular or clear)
     /// on macOS 26+, frosted material otherwise. `tint` darkens it so white text stays readable on bright backdrops.
@@ -69,6 +111,17 @@ struct ControlCenterContext {
     let updater: Updater
     let media: MediaController
     let lockScreen: LockScreen
+
+    /// Back to how Dynamic Notch starts out: every Control Center setting, updates and launch at login on,
+    /// and macOS's own lock screen clock font.
+    func resetToDefaults() {
+        for key in Setting.defaults.keys { UserDefaults.standard.removeObject(forKey: key) }
+        updater.automaticallyChecks = true
+        launchAtLogin.set(true)
+        ClockFont.reset()
+        media.refreshAll()
+        lockScreen.refreshWeather()
+    }
 }
 
 /// The app's window: an AppKit window so `.fullSizeContentView` gives it the Liquid Glass chrome on macOS 26.
@@ -109,7 +162,7 @@ final class ControlCenterWindowController: NSWindowController {
 }
 
 private enum Pane: String, CaseIterable, Identifiable {
-    case general, media, battery, accessories, lockScreen, appearance
+    case general, media, battery, accessories, lockScreen, appearance, about
 
     var id: Self { self }
 
@@ -121,6 +174,7 @@ private enum Pane: String, CaseIterable, Identifiable {
         case .accessories: "Accessories"
         case .lockScreen: "Lock Screen"
         case .appearance: "Appearance"
+        case .about: "About"
         }
     }
 
@@ -132,6 +186,7 @@ private enum Pane: String, CaseIterable, Identifiable {
         case .accessories: "airpods"
         case .lockScreen: "lock.fill"
         case .appearance: "drop.halffull"
+        case .about: "info.circle"
         }
     }
 }
@@ -172,6 +227,7 @@ private struct ControlCenterView: View {
                     case .accessories: AccessoriesPane()
                     case .lockScreen: LockScreenPane(lockScreen: context.lockScreen)
                     case .appearance: AppearancePane()
+                    case .about: AboutPane()
                     }
                 }
                 .formStyle(.grouped)
@@ -191,187 +247,5 @@ private struct WindowGlass: View {
 
     var body: some View {
         Color.clear.liquidGlass(style, tint: tint, in: Rectangle())
-    }
-}
-
-/// A switch with a caption under its label.
-private struct SettingToggle: View {
-    let title: String
-    let detail: String
-    let isOn: Binding<Bool>
-
-    var body: some View {
-        Toggle(isOn: isOn) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(detail).font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .toggleStyle(.switch)
-    }
-}
-
-private struct GeneralPane: View {
-    let context: ControlCenterContext
-    @AppStorage(Setting.automaticUpdates) private var automaticUpdates = true
-
-    var body: some View {
-        let login = context.launchAtLogin
-        Form {
-            Section("Startup") {
-                SettingToggle(
-                    title: "Launch at Login", detail: "Start Dynamic Notch when you log in.",
-                    isOn: Binding(get: { login.isEnabled }, set: { login.set($0) })
-                )
-            }
-            Section("Updates") {
-                SettingToggle(title: "Check Automatically", detail: "Look for a new version once a day.", isOn: $automaticUpdates)
-                    .onChange(of: automaticUpdates) { _, enabled in context.updater.automaticallyChecks = enabled }
-                LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                Button("Check for Updates…") { context.updater.checkForUpdates() }
-            }
-        }
-    }
-}
-
-private struct MediaPane: View {
-    let media: MediaController
-    @AppStorage(Setting.nowPlaying) private var nowPlaying = true
-
-    var body: some View {
-        Form {
-            Section {
-                SettingToggle(
-                    title: "Now Playing",
-                    detail: "Spotify or Music beside the notch, and the player when you hover. Off also stops the sound bars' audio tap.",
-                    isOn: $nowPlaying
-                )
-                .onChange(of: nowPlaying) { media.refreshAll() }
-            }
-        }
-    }
-}
-
-private struct BatteryPane: View {
-    @AppStorage(Setting.batteryAlerts) private var batteryAlerts = true
-
-    var body: some View {
-        Form {
-            Section {
-                SettingToggle(
-                    title: "Charging and Low Battery",
-                    detail: "Show the charge when you plug in or unplug, and a warning at 20% and 10%.",
-                    isOn: $batteryAlerts
-                )
-            }
-        }
-    }
-}
-
-private struct AccessoriesPane: View {
-    @AppStorage(Setting.headphonesAlerts) private var headphonesAlerts = true
-    @AppStorage(Setting.outputAlerts) private var outputAlerts = true
-
-    var body: some View {
-        Form {
-            Section {
-                SettingToggle(
-                    title: "Headphones Battery", detail: "Show the battery when AirPods or other Bluetooth headphones connect.",
-                    isOn: $headphonesAlerts
-                )
-                SettingToggle(
-                    title: "Audio Output", detail: "Show which device is playing when the output switches.", isOn: $outputAlerts
-                )
-            }
-        }
-    }
-}
-
-private struct LockScreenPane: View {
-    let lockScreen: LockScreen
-    @AppStorage(Setting.showOnLockScreen) private var enabled = true
-    @AppStorage(Setting.lockScreenWeather) private var weather = true
-    @AppStorage(Setting.lockScreenArtwork) private var artwork = true
-
-    var body: some View {
-        Form {
-            Section {
-                SettingToggle(
-                    title: "Show on Lock Screen", detail: "Battery under the clock, and the player above the password field.",
-                    isOn: $enabled
-                )
-                SettingToggle(title: "Weather", detail: "Current weather at your location, from Open-Meteo.", isOn: $weather)
-                    .disabled(!enabled)
-                SettingToggle(
-                    title: "Full Album Art",
-                    detail: "While music plays, the cover becomes the lock screen wallpaper and sits large above the player. "
-                        + "Your wallpaper is back when you unlock.",
-                    isOn: $artwork
-                )
-                .disabled(!enabled)
-            }
-            .onChange(of: enabled) { lockScreen.refreshWeather() }
-            .onChange(of: weather) { lockScreen.refreshWeather() }
-        }
-    }
-}
-
-private struct AppearancePane: View {
-    @AppStorage(Setting.glassStyle) private var style = GlassStyle.regular
-    @AppStorage(Setting.glassTint) private var tint = 0.1
-
-    var body: some View {
-        Form {
-            Section {
-                Picker("Style", selection: $style) {
-                    ForEach(GlassStyle.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                LabeledContent("Tint") {
-                    HStack(spacing: 12) {
-                        Slider(value: $tint, in: 0...0.6).frame(width: 180)
-                        Text(tint, format: .percent.precision(.fractionLength(0)))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(width: 40, alignment: .trailing)
-                    }
-                }
-                GlassPreview(style: style, tint: tint)
-            } header: {
-                Text("Liquid Glass")
-            } footer: {
-                Text("Used by this window and the lock screen player. Frosted is the look before macOS 26.")
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-}
-
-/// The player card's glass over a colourful backdrop, so style and tint changes show without locking the Mac.
-private struct GlassPreview: View {
-    let style: GlassStyle
-    let tint: Double
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        ZStack {
-            LinearGradient(colors: [.orange, .pink, .purple, .blue], startPoint: .topLeading, endPoint: .bottomTrailing)
-            HStack(spacing: 10) {
-                Image(systemName: "music.note").font(.system(size: 20))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Song Title").font(.system(size: 13, weight: .semibold))
-                    Text("Artist").font(.system(size: 11)).foregroundStyle(.white.opacity(0.7))
-                }
-                Spacer()
-                Image(systemName: "pause.fill")
-            }
-            .foregroundStyle(.white)
-            .padding(16)
-            .frame(width: 260)
-            .liquidGlass(style, tint: tint, in: shape)
-        }
-        .frame(height: 130)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }

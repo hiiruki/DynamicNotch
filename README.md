@@ -50,15 +50,15 @@ When the Mac is locked, a status line under the clock shows the weather, the bat
 
 <p align="center"><img src="docs/showcase/lockscreen.png" width="480" alt="Weather, battery and a glass player on the lock screen"></p>
 
-With **Full Album Art** on, a blurred, slightly dimmed copy of the cover becomes the lock screen wallpaper while music plays, and the cover itself sits large above the player, under the system clock, account picture and password field. Your own wallpaper is put back when you unlock.
+With **Full Album Art** on, a blurred, slightly dimmed copy of the cover becomes the lock screen wallpaper while music plays, and the cover itself sits large above the player, under the system clock, account picture and password field. Your own wallpaper is put back when you unlock. The lock screen clock's font and weight (New York is the serif) can be picked in the Control Center's Lock Screen pane; it's the same setting as System Settings › Wallpaper › Clock.
 
 <p align="center"><img src="docs/showcase/lockscreen-art.png" width="480" alt="The album cover filling the lock screen above the player"></p>
 
 ### Control Center
 
-Dynamic Notch is a regular app as well as a menu bar icon: open it from the Dock, Launchpad or the menu bar icon to turn each feature on or off and to choose the Liquid Glass style (Regular, Clear or Frosted) and tint. The window and the lock screen player use the same glass. When it starts at login, only the island and the menu bar icon appear.
+Dynamic Notch is a regular app as well as a menu bar icon: open it from the Dock, Launchpad or the menu bar icon to turn each feature on or off, pick the lock screen clock font, and choose the Liquid Glass style (Regular, Clear or Frosted) and tint. The window and the lock screen player use the same glass. **Reset to Defaults…** in General puts every setting, and the clock font, back to how they start out, and **About** shows the version and links. When it starts at login, only the island and the menu bar icon appear.
 
-<p align="center"><img src="docs/showcase/controlcenter.png" width="560" alt="The Control Center window with the Appearance pane open"></p>
+<p align="center"><img src="docs/showcase/controlcenter.png" width="560" alt="The Control Center window with the Lock Screen pane open"></p>
 
 ### Also
 
