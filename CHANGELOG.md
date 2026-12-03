@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/hiiruki/DynamicNotch/compare/v0.11.0...v0.11.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **lockscreen:** stop WallpaperAgent from writing the cover back over your wallpaper ([95e4662](https://github.com/hiiruki/DynamicNotch/commit/95e4662c3280ec9d1e1fdc8b055c17d18c71ae12))
+
 ## [0.11.0](https://github.com/hiiruki/DynamicNotch/compare/v0.10.1...v0.11.0) (2026-12-03)
 
 
