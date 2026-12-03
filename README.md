@@ -18,7 +18,7 @@ While Spotify or Apple Music plays, the album artwork and live sound bars sit ei
 
 ### Player
 
-Hover over the notch to expand it: artwork, title and artist, a seek bar you can click or drag, and previous / play-pause / next. Click the artwork or title to jump to Spotify or Music.
+Hover over the notch to expand it: artwork, title and artist, a seek bar you can click or drag, and previous / play-pause / next. Explicit Spotify tracks show an **E** badge before the artist, like in Spotify. Click the artwork or title to jump to Spotify or Music.
 
 <p align="center"><img src="docs/showcase/player.png" width="560" alt="Expanded player with seek bar and controls"></p>
 

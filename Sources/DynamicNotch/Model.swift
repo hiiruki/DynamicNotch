@@ -54,6 +54,8 @@ struct Track {
     var duration: Double
     var position: Double
     var playing: Bool
+    /// Spotify's "E" badge; Music's AppleScript doesn't expose it, so it stays false there.
+    var explicit = false
     /// Cover sized for the expanded player, and a smaller copy for the compact island.
     var artwork: NSImage?
     var thumbnail: NSImage?

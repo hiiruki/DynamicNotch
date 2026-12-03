@@ -15,13 +15,14 @@ enum MediaApp: String, CaseIterable {
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 
-    /// Returns {title, artist, duration (s), position (s), playing, artwork (URL string for Spotify, raw image data for Music)}.
+    /// Returns {title, artist, duration (s), position (s), playing, artwork (URL string for Spotify, raw image data for Music)},
+    /// plus the track URI for Spotify.
     private var script: String {
         switch self {
         case .spotify: return """
             tell application "Spotify"
                 set t to current track
-                return {name of t, artist of t, (duration of t) / 1000, player position, player state is playing, artwork url of t}
+                return {name of t, artist of t, (duration of t) / 1000, player position, player state is playing, artwork url of t, id of t}
             end tell
             """
         case .music: return """
@@ -37,13 +38,15 @@ enum MediaApp: String, CaseIterable {
         }
     }
 
-    /// Blocking: runs AppleScript (and downloads Spotify artwork). Call off the main thread.
+    /// Blocking: runs AppleScript (and downloads Spotify artwork and explicit flag). Call off the main thread.
     func fetch() -> Track? {
-        guard let r = runScript(script), r.numberOfItems == 6 else { return nil }
+        guard let r = runScript(script), r.numberOfItems >= 6 else { return nil }
         let art = r.atIndex(6)
         let artwork: NSImage?
+        var explicit = false
         if self == .spotify {
             artwork = art?.stringValue.flatMap(URL.init(string:)).flatMap(spotifyCover)
+            explicit = r.atIndex(7)?.stringValue.map(spotifyExplicit) ?? false
         } else {
             artwork = art.flatMap { NSImage(data: $0.data) }
         }
@@ -54,6 +57,7 @@ enum MediaApp: String, CaseIterable {
             duration: r.atIndex(3)?.doubleValue ?? 0,
             position: r.atIndex(4)?.doubleValue ?? 0,
             playing: r.atIndex(5)?.booleanValue ?? false,
+            explicit: explicit,
             // Pre-sized for the 52pt player and 16pt compact frames in IslandView.
             artwork: artwork?.downsampled(toPoints: 52),
             thumbnail: artwork?.downsampled(toPoints: 16),
@@ -101,10 +105,11 @@ extension NSImage {
 /// Last Spotify cover. Refresh runs on every player notification and hover, but the cover only changes with the track.
 /// Only touched on MediaController's serial queue.
 private var lastCover: (url: URL, image: NSImage)?
+/// Explicit flag of the last Spotify track, cached the same way.
+private var lastExplicit: (uri: String, explicit: Bool)?
 
 /// Downloads run on the AppleScript queue, where play, pause and skip wait behind them: https only, capped at 5 s.
-private func spotifyCover(_ url: URL) -> NSImage? {
-    if let lastCover, lastCover.url == url { return lastCover.image }
+private func download(_ url: URL) -> Data? {
     guard url.scheme == "https" else { return nil }
     let body = OSAllocatedUnfairLock<Data?>(initialState: nil)
     let done = DispatchSemaphore(value: 0)
@@ -113,9 +118,26 @@ private func spotifyCover(_ url: URL) -> NSImage? {
         done.signal()
     }.resume()
     done.wait()
-    guard let image = body.withLock({ $0 }).flatMap(NSImage.init(data:)) else { return nil } // retried on the next refresh
+    return body.withLock { $0 }
+}
+
+private func spotifyCover(_ url: URL) -> NSImage? {
+    if let lastCover, lastCover.url == url { return lastCover.image }
+    guard let image = download(url).flatMap(NSImage.init(data:)) else { return nil } // retried on the next refresh
     lastCover = (url, image)
     return image
+}
+
+/// Spotify's AppleScript has no explicit flag, but the public embed page of the track carries `"isExplicit":true`.
+private func spotifyExplicit(_ uri: String) -> Bool {
+    if let lastExplicit, lastExplicit.uri == uri { return lastExplicit.explicit }
+    // Local files and episodes have no track embed page.
+    let prefix = "spotify:track:"
+    guard uri.hasPrefix(prefix), let url = URL(string: "https://open.spotify.com/embed/track/\(uri.dropFirst(prefix.count))"),
+          let page = download(url) else { return false } // retried on the next refresh
+    let explicit = page.range(of: Data(#""isExplicit":true"#.utf8)) != nil
+    lastExplicit = (uri, explicit)
+    return explicit
 }
 
 private func runScript(_ source: String) -> NSAppleEventDescriptor? {

@@ -146,7 +146,11 @@ struct Player: View {
                         Artwork(image: track.artwork, corner: 10).frame(width: 52, height: 52)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(track.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                            Text(track.artist).font(.system(size: 12)).foregroundStyle(.gray)
+                            // Like Spotify, the explicit mark leads the artist line.
+                            HStack(spacing: 5) {
+                                if track.explicit { ExplicitBadge() }
+                                Text(track.artist).font(.system(size: 12)).foregroundStyle(.gray)
+                            }
                         }
                         .lineLimit(1)
                     }
@@ -174,6 +178,20 @@ struct Player: View {
     private func control(_ symbol: String, _ command: String) -> some View {
         Button { media.send(command, to: track.app) } label: { Image(systemName: symbol) }
             .buttonStyle(.plain)
+    }
+}
+
+/// Spotify's explicit-content mark: a black "E" on a light-grey rounded square.
+struct ExplicitBadge: View {
+    var body: some View {
+        Text("E")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(.black)
+            .frame(width: 13, height: 13)
+            .background(Color.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 2))
+            .fixedSize()
+            .help("Explicit")
+            .accessibilityLabel("Explicit")
     }
 }
 
