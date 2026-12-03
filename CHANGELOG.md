@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.3](https://github.com/hiiruki/DynamicNotch/compare/v0.9.2...v0.9.3) (2026-12-03)
+
+
+### Performance Improvements
+
+* **island:** draw the sound bars with Core Animation, not SwiftUI ([8849917](https://github.com/hiiruki/DynamicNotch/commit/88499174ff4e52ecc1e38b1a07978650938c0420))
+
 ## [0.9.2](https://github.com/hiiruki/DynamicNotch/compare/v0.9.1...v0.9.2) (2026-12-03)
 
 
