@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/hiiruki/DynamicNotch/compare/v0.11.1...v0.12.0) (2026-12-03)
+
+
+### Features
+
+* **player:** shuffle and repeat buttons ([8620812](https://github.com/hiiruki/DynamicNotch/commit/8620812198c1ffd9df76ee0963446b035e1a8be4))
+
 ## [0.11.1](https://github.com/hiiruki/DynamicNotch/compare/v0.11.0...v0.11.1) (2026-12-03)
 
 
