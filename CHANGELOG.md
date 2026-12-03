@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/hiiruki/DynamicNotch/compare/v0.7.0...v0.7.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **island:** smoother open and close animations ([9c67a62](https://github.com/hiiruki/DynamicNotch/commit/9c67a6240e59f2865ee2def9c0b0cb9349acf655))
+
 ## [0.7.0](https://github.com/hiiruki/DynamicNotch/compare/v0.6.0...v0.7.0) (2026-12-03)
 
 
