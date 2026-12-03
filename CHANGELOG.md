@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/hiiruki/DynamicNotch/compare/v0.7.1...v0.8.0) (2026-12-03)
+
+
+### Features
+
+* Control Center window, full album art lock screen and adjustable Liquid Glass ([38c8b58](https://github.com/hiiruki/DynamicNotch/commit/38c8b585f78c2f8ac91ccb8a85734d547f56efc2))
+
 ## [0.7.1](https://github.com/hiiruki/DynamicNotch/compare/v0.7.0...v0.7.1) (2026-12-03)
 
 
