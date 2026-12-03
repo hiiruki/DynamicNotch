@@ -67,3 +67,22 @@ struct AudioOutputTests {
         #expect(model.size.height == compact.height + 28)
     }
 }
+
+struct WeatherTests {
+    @Test func symbolsByWMOCodeAndDaylight() {
+        #expect(WeatherMonitor.symbol(code: 0, isDay: true) == "sun.max")
+        #expect(WeatherMonitor.symbol(code: 0, isDay: false) == "moon.stars")
+        #expect(WeatherMonitor.symbol(code: 2, isDay: false) == "cloud.moon")
+        #expect(WeatherMonitor.symbol(code: 81, isDay: true) == "cloud.rain")
+        #expect(WeatherMonitor.symbol(code: 86, isDay: true) == "cloud.snow")
+        #expect(WeatherMonitor.symbol(code: 96, isDay: true) == "cloud.bolt.rain")
+        #expect(WeatherMonitor.symbol(code: 3, isDay: true) == "cloud")
+    }
+
+    @Test func readsOpenMeteoCurrentWeather() throws {
+        let json = #"{"current":{"time":"2026-12-03T12:00","interval":900,"temperature_2m":17.4,"weather_code":61,"is_day":0}}"#
+        let current = try WeatherMonitor.current(fromForecast: Data(json.utf8))
+        #expect(current.symbol == "cloud.rain")
+        #expect(current.temperature.contains("17"))
+    }
+}

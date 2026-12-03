@@ -2,14 +2,15 @@ import Foundation
 import IOKit.ps
 
 /// Reports power changes as live activities: plugging in, unplugging, and the battery dropping past 20% / 10%.
-final class PowerMonitor {
+@Observable final class PowerMonitor {
     struct State: Equatable {
         var onAC: Bool
         var percent: Int
     }
 
-    private let onActivity: (LiveActivity) -> Void
-    private var state: State
+    @ObservationIgnored private let onActivity: (LiveActivity) -> Void
+    /// Live charge and power source, for the lock screen.
+    private(set) var state: State
 
     init(onActivity: @escaping (LiveActivity) -> Void) {
         self.onActivity = onActivity

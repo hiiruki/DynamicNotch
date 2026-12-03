@@ -7,10 +7,16 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+extension NSScreen {
+    /// The screen with the notch, else the main one.
+    static var builtIn: NSScreen? { screens.first { $0.safeAreaInsets.top > 0 } ?? main }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = NotchModel()
     private lazy var media = MediaController(model: model)
     private var power: PowerMonitor?
+    private var lockScreen: LockScreen?
     private var headphones: HeadphonesMonitor?
     private var output: AudioOutputMonitor?
     private var statusItem: NSStatusItem?
@@ -22,6 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     )
     private let automaticUpdatesItem = NSMenuItem(
         title: "Automatically Check for Updates", action: #selector(AppDelegate.toggleAutomaticUpdates), keyEquivalent: ""
+    )
+    private let lockScreenItem = NSMenuItem(
+        title: "Show on Lock Screen", action: #selector(AppDelegate.toggleLockScreen), keyEquivalent: ""
     )
     private let updater = Updater()
 
@@ -48,7 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Mouse-moved monitoring needs no permission; it only fires while the cursor is over other apps.
         NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in self?.updateHover() }
 
-        power = PowerMonitor { [weak self] activity in self?.show(activity) }
+        let power = PowerMonitor { [weak self] activity in self?.show(activity) }
+        self.power = power
+        lockScreen = LockScreen(model: model, media: media, power: power)
         headphones = HeadphonesMonitor { [weak self] name, battery in self?.show(.headphones(name: name, battery: battery)) }
         output = AudioOutputMonitor { [weak self] device in self?.outputChanged(device) }
 
@@ -71,6 +82,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(launchAtLoginItem)
         automaticUpdatesItem.target = self
         menu.addItem(automaticUpdatesItem)
+        lockScreenItem.target = self
+        menu.addItem(lockScreenItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Dynamic Notch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
@@ -97,6 +110,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleAutomaticUpdates() {
         updater.automaticallyChecks.toggle()
+    }
+
+    @objc private func toggleLockScreen() {
+        lockScreen?.enabled.toggle()
     }
 
     /// Menu bar glyph: a display outline with the notch. A template image, so it follows light and dark menu bars.
@@ -133,6 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Read live: the user can also flip it in System Settings › General › Login Items.
         launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         automaticUpdatesItem.state = updater.automaticallyChecks ? .on : .off
+        lockScreenItem.state = lockScreen?.enabled == true ? .on : .off
     }
 
     /// On by default, but only once: afterwards the menu toggle (or System Settings) decides.
@@ -157,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func layout() {
-        guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main else { return }
+        guard let screen = NSScreen.builtIn else { return }
         self.screen = screen
         if screen.safeAreaInsets.top > 0, let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
             model.notchSize = CGSize(width: screen.frame.width - left.width - right.width, height: screen.safeAreaInsets.top)

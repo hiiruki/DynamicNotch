@@ -34,5 +34,9 @@
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Dynamic Notch reads the current track from Spotify and Music and sends play, pause and skip commands.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Dynamic Notch shows the weather at your location on the lock screen.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Dynamic Notch shows the weather at your location on the lock screen.</string>
 </dict>
 </plist>

@@ -31,6 +31,9 @@ struct IslandView: View {
         case .expanded:
             if let track = model.track {
                 Player(track: track, model: model, media: media)
+                    .padding(.horizontal, 30)
+                    .padding(.top, model.notchSize.height + 6)
+                    .padding(.bottom, 14)
             }
         }
     }
@@ -62,9 +65,9 @@ struct IslandView: View {
         }
     }
 
-    /// SF Symbols ship 0/25/50/75/100% battery glyphs; resized to the 16pt slot because they're wider than tall.
+    /// Resized to the 16pt slot because battery glyphs are wider than tall.
     private func batteryIcon(_ percent: Int) -> some View {
-        Image(systemName: "battery.\(min((percent + 12) / 25 * 25, 100))percent").resizable().scaledToFit()
+        Image(systemName: batterySymbol(percent)).resizable().scaledToFit()
     }
 
     /// Live-activity layout: one 16pt item each side of the hardware notch, like the iPhone,
@@ -78,6 +81,11 @@ struct IslandView: View {
         .font(.system(size: 11, weight: .semibold))
         .padding(.horizontal, 12) // 4pt ear + 8pt inset
     }
+}
+
+/// SF Symbols ship 0/25/50/75/100% battery glyphs.
+func batterySymbol(_ percent: Int) -> String {
+    "battery.\(min((percent + 12) / 25 * 25, 100))percent"
 }
 
 /// Battery level as a ring, like the iPhone's AirPods live activity.
@@ -170,9 +178,6 @@ struct Player: View {
             .font(.system(size: 16))
             .foregroundStyle(.white)
         }
-        .padding(.horizontal, 30)
-        .padding(.top, model.notchSize.height + 6)
-        .padding(.bottom, 14)
     }
 
     private func control(_ symbol: String, _ command: String) -> some View {

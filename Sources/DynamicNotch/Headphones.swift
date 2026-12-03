@@ -39,6 +39,16 @@ final class HeadphonesMonitor: NSObject {
         if let address = device.addressString { connectedAtLaunch.remove(address) }
     }
 
+    /// Connected Bluetooth audio devices, for the lock screen's battery readout.
+    static func connectedAudioDevices() -> [(name: String, address: String)] {
+        (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []).compactMap { device in
+            guard device.isConnected(), Int(device.deviceClassMajor) == kBluetoothDeviceClassMajorAudio,
+                  let name = device.name, let address = device.addressString
+            else { return nil }
+            return (name, address)
+        }
+    }
+
     /// Battery via `system_profiler` (public, unlike IOBluetooth's private battery properties).
     static func battery(ofDeviceAt address: String) -> Int? {
         let process = Process()

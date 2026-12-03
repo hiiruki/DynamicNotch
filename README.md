@@ -38,6 +38,12 @@ When AirPods or other Bluetooth headphones connect, a ring shows their battery. 
 | :---: | :---: |
 | <img src="docs/showcase/airpods.png" width="400" alt="AirPods battery ring"> | <img src="docs/showcase/output.png" width="400" alt="Audio output banner"> |
 
+### Lock Screen
+
+When the Mac is locked, a status line under the clock shows the weather, the battery (a bolt while charging) and the battery of connected Bluetooth headphones. While music is playing, a Liquid Glass player sits above the password field, and its buttons and seek bar work without unlocking. On macOS 14 and 15 the player uses a frosted background instead. Turn it off with **Show on Lock Screen** in the menu bar menu.
+
+<p align="center"><img src="docs/showcase/lockscreen.png" width="480" alt="Weather, battery and a glass player on the lock screen"></p>
+
 ### Also
 
 - Live activities stay as wide as the notch plus a 28 pt wing on each side, so menu bar icons beside the notch stay visible.
@@ -97,10 +103,12 @@ The app is signed with the hardened runtime, so other programs can't inject code
 | Automation (Spotify, Music) | Read the current track; play, pause, skip and seek. |
 | System Audio Recording | Live sound bars. Audio is analysed in memory and never recorded. macOS shows its recording indicator while music plays. |
 | Bluetooth | AirPods and headphones battery. |
+| Location | Weather on the lock screen, from [Open-Meteo](https://open-meteo.com). Only the coordinates are sent. |
 
 ## Limitations
 
 - Now Playing supports Spotify and Apple Music only. Other players (such as browsers) would need macOS's private Now Playing API, which macOS 15.4 and later restrict.
+- macOS has no public API for drawing on the lock screen. The lock screen uses private SkyLight calls, as boring.notch does, so a macOS update could stop it from showing.
 - The sound bars react to everything the Mac plays, not just the music player.
 - Builds are ad-hoc signed, so macOS may ask for the permissions again after a rebuild or an update.
 - With the lid closed (no notch on screen), a stand-in notch is drawn in the menu bar.

@@ -9,5 +9,8 @@
 	     reject the bundled Sparkle.framework. DYLD_* injection stays blocked: that needs allow-dyld-environment-variables. -->
 	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>
+	<!-- The hardened runtime also blocks Location Services unless allowed; the lock screen shows the local weather. -->
+	<key>com.apple.security.personal-information.location</key>
+	<true/>
 </dict>
 </plist>
