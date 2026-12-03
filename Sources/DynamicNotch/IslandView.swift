@@ -32,7 +32,7 @@ struct IslandView: View {
             compact {
                 Artwork(image: model.track?.thumbnail, corner: 3.5) // ≈22% of the side, like the iPhone island
             } trailing: {
-                AudioBars(meter: media.meter, tint: model.track?.tint)
+                AudioBars(meter: media.meter, tint: model.track?.tint, playing: model.track?.playing == true)
             }
             .foregroundStyle(.white)
         case .intro:
@@ -152,10 +152,12 @@ struct Artwork: View {
 struct AudioBars: View {
     let meter: AudioMeter
     let tint: NSColor?
+    let playing: Bool
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
-            let levels = meter.levels
+        // Paused, the bars lie flat and stop redrawing: the meter is off then anyway.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !playing)) { _ in
+            let levels = playing ? meter.levels : [Float](repeating: 0, count: AudioMeter.bands)
             HStack(spacing: 1.5) {
                 ForEach(0..<AudioMeter.bands, id: \.self) { i in
                     Capsule().frame(width: 2, height: 3 + 13 * CGFloat(levels[i]))
@@ -196,7 +198,7 @@ struct Player: View {
                 .buttonStyle(.plain)
                 .help("Open \(track.app.rawValue)")
                 Spacer(minLength: 0)
-                AudioBars(meter: media.meter, tint: track.tint)
+                AudioBars(meter: media.meter, tint: track.tint, playing: track.playing)
             }
             SeekBar(track: track, model: model, media: media)
             HStack(spacing: 36) {

@@ -115,11 +115,14 @@ private struct CoverSizes {
     let tint: NSColor?
 
     init(track: String, image: NSImage) {
+        // Music artwork can be 3000px (~36 MB decoded); 1200px is plenty for the lock screen art and the blurred wallpaper.
+        let side = image.representations.first.map { min($0.pixelsWide, $0.pixelsHigh) } ?? 0
+        let cover = side > 1200 ? image.downsampled(toPoints: 600) ?? image : image
         self.track = track
-        self.image = image
-        artwork = image.downsampled(toPoints: 52)
-        thumbnail = image.downsampled(toPoints: 16)
-        tint = image.barTint
+        self.image = cover
+        artwork = cover.downsampled(toPoints: 52)
+        thumbnail = cover.downsampled(toPoints: 16)
+        tint = cover.barTint
     }
 }
 
@@ -171,6 +174,7 @@ final class MediaController {
     private let model: NotchModel
     // NSAppleScript is not thread-safe: keep every script on one serial queue.
     private let queue = DispatchQueue(label: "DynamicNotch.applescript")
+    private var screensAsleep = false
 
     init(model: NotchModel) {
         self.model = model
@@ -185,6 +189,13 @@ final class MediaController {
         workspace.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             if let app = MediaApp.allCases.first(where: { $0.bundleID == id }) { self?.clear(app) }
+        }
+        // Nobody sees the bars with the display off, so the tap and its FFT stop until it wakes.
+        for (name, asleep) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false)] {
+            workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.screensAsleep = asleep
+                self?.updateMeter()
+            }
         }
     }
 
@@ -219,11 +230,15 @@ final class MediaController {
         // A paused player must not steal the island from one that is playing.
         if let current = model.track, current.app != app, current.playing, !track.playing { return }
         model.track = track
-        meter.setActive(track.playing)
+        updateMeter()
     }
 
     private func clear(_ app: MediaApp) {
         if model.track?.app == app { model.track = nil }
-        meter.setActive(model.track?.playing == true)
+        updateMeter()
+    }
+
+    private func updateMeter() {
+        meter.setActive(model.track?.playing == true && !screensAsleep)
     }
 }
