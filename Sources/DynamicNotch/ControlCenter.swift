@@ -304,7 +304,8 @@ private struct LockScreenPane: View {
                     .disabled(!enabled)
                 SettingToggle(
                     title: "Full Album Art",
-                    detail: "While music plays, the cover fills the lock screen and sits large above the player.",
+                    detail: "While music plays, the cover becomes the lock screen wallpaper and sits large above the player. "
+                        + "Your wallpaper is back when you unlock.",
                     isOn: $artwork
                 )
                 .disabled(!enabled)

@@ -50,7 +50,7 @@ When the Mac is locked, a status line under the clock shows the weather, the bat
 
 <p align="center"><img src="docs/showcase/lockscreen.png" width="480" alt="Weather, battery and a glass player on the lock screen"></p>
 
-With **Full Album Art** on, the cover fills the lock screen while music plays and sits large above the player, with the date and time drawn over it.
+With **Full Album Art** on, the cover becomes the lock screen wallpaper while music plays and sits large above the player, under the system clock, account picture and password field. Your own wallpaper is put back when you unlock.
 
 <p align="center"><img src="docs/showcase/lockscreen-art.png" width="480" alt="The album cover filling the lock screen above the player"></p>
 
@@ -125,7 +125,7 @@ The app is signed with the hardened runtime, so other programs can't inject code
 
 - Now Playing supports Spotify and Apple Music only. Other players (such as browsers) would need macOS's private Now Playing API, which macOS 15.4 and later restrict.
 - macOS has no public API for drawing on the lock screen. The lock screen uses private SkyLight calls, as boring.notch does, so a macOS update could stop it from showing.
-- Nothing can be drawn between the lock screen's wallpaper and its clock or login controls, so Full Album Art covers the system clock with its own and leaves a soft opening around the account picture and password field, where the real wallpaper shows.
+- Nothing can be drawn between the lock screen's wallpaper and its clock or login controls, so Full Album Art swaps the desktop picture while the Mac is locked. Because macOS has no API to read back its wallpaper choice, the wallpaper settings file (`~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`) is backed up and restored as-is on unlock; if the app quits or crashes while locked, it's restored at the next launch.
 - The sound bars react to everything the Mac plays, not just the music player.
 - Builds are ad-hoc signed, so macOS may ask for the permissions again after a rebuild or an update.
 - With the lid closed (no notch on screen), a stand-in notch is drawn in the menu bar.

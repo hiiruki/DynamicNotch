@@ -36,7 +36,7 @@ private struct LockScreenSpace {
 }
 
 /// Weather, battery and the player on the lock screen: a status line under the clock, the player above the password,
-/// and optionally the album art filling the screen.
+/// and optionally the album art as the lock screen wallpaper.
 @Observable final class LockScreen {
     /// Battery of connected Bluetooth headphones, read each time the screen locks.
     private(set) var headphones: (name: String, battery: Int)?
@@ -47,6 +47,9 @@ private struct LockScreenSpace {
     @ObservationIgnored private let window = NSPanel(
         contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
     )
+    @ObservationIgnored private var isLocked = false
+    /// The track whose cover is the wallpaper now, so play/pause refreshes don't set it again.
+    @ObservationIgnored private var coverTrack: String?
 
     /// Weather only when it's shown, and only while unlocked: the location prompt can't be answered on the lock screen.
     func refreshWeather() {
@@ -64,9 +67,37 @@ private struct LockScreenSpace {
         let center = DistributedNotificationCenter.default()
         center.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in self?.locked() }
         center.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in
-            self?.window.orderOut(nil)
+            self?.unlocked()
         }
+        // Quitting while locked (an update relaunch) must not leave the cover as the wallpaper.
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+            LockWallpaper.restore()
+        }
+        LockWallpaper.restore() // left over from a crash while locked
         refreshWeather()
+    }
+
+    private func unlocked() {
+        isLocked = false
+        coverTrack = nil
+        window.orderOut(nil)
+        LockWallpaper.restore()
+    }
+
+    /// Keeps the wallpaper on the current track's cover while locked, and puts the real one back when music stops.
+    private func followCover() {
+        guard isLocked else { return }
+        let track = withObservationTracking { model.track } onChange: { [weak self] in
+            DispatchQueue.main.async { self?.followCover() }
+        }
+        guard Setting.isOn(Setting.lockScreenArtwork), let track, let cover = track.cover else {
+            coverTrack = nil
+            return LockWallpaper.restore()
+        }
+        let key = "\(track.app.rawValue)\u{0}\(track.title)\u{0}\(track.artist)"
+        guard key != coverTrack else { return }
+        coverTrack = key
+        LockWallpaper.show(cover)
     }
 
     private func locked() {
@@ -75,6 +106,8 @@ private struct LockScreenSpace {
         space.add(window)
         window.orderFrontRegardless()
         refreshWeather()
+        isLocked = true
+        followCover()
         if let app = model.track?.app { media.refresh(app) } // resync the progress bar
         let devices = HeadphonesMonitor.connectedAudioDevices()
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -85,6 +118,9 @@ private struct LockScreenSpace {
         }
     }
 }
+
+/// Only used on the main thread; observation's `onChange` hops back to it before touching anything.
+extension LockScreen: @unchecked Sendable {}
 
 struct LockScreenView: View {
     let lock: LockScreen
@@ -99,29 +135,24 @@ struct LockScreenView: View {
 
     var body: some View {
         let cover = artworkMode ? model.track?.cover : nil
-        ZStack {
-            if let cover { Backdrop(cover: cover) }
-            VStack(spacing: 0) {
-                if let cover {
-                    // The backdrop hides the system clock, so it's drawn here in the same place.
-                    LockClock().padding(.top, 82)
-                    status.padding(.top, 14)
-                    Artwork(image: cover, corner: 14)
-                        .aspectRatio(1, contentMode: .fit)
-                        .frame(maxWidth: 300)
-                        .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
-                        .padding(.vertical, 24)
-                } else {
-                    status.padding(.top, 262) // just under the system clock
-                    Spacer()
-                }
-                if let track = model.track {
-                    Player(track: track, model: model, media: media, showsArtwork: cover == nil)
-                        .padding(EdgeInsets(top: 20, leading: 22, bottom: 16, trailing: 22))
-                        .frame(width: 420)
-                        .liquidGlass(glassStyle, tint: glassTint, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                        .padding(.bottom, cover == nil ? 250 : 200) // clear of the account picture and password field
-                }
+        VStack(spacing: 0) {
+            status.padding(.top, 262) // just under the system clock
+            if let cover {
+                // The cover is also the wallpaper behind the system clock and password field (LockWallpaper).
+                Artwork(image: cover, corner: 14)
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 300)
+                    .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+                    .padding(.vertical, 24)
+            } else {
+                Spacer()
+            }
+            if let track = model.track {
+                Player(track: track, model: model, media: media, showsArtwork: cover == nil)
+                    .padding(EdgeInsets(top: 20, leading: 22, bottom: 16, trailing: 22))
+                    .frame(width: 420)
+                    .liquidGlass(glassStyle, tint: glassTint, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .padding(.bottom, 250) // clear of the account picture and password field
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -140,47 +171,5 @@ struct LockScreenView: View {
         .font(.system(size: 17, weight: .semibold).monospacedDigit())
         .foregroundStyle(.white.opacity(0.85))
         .shadow(color: .black.opacity(0.25), radius: 4)
-    }
-}
-
-/// The cover stretched over the lock screen, softened just enough that a 640 px image doesn't show its pixels.
-/// Nothing can sit under the system's lock screen UI, so a feathered opening at the bottom lets the real
-/// account picture, Touch ID prompt and password field show through.
-private struct Backdrop: View {
-    let cover: NSImage
-
-    var body: some View {
-        // Color.clear takes exactly the screen size. The cover overflows it by the blur's reach before blurring,
-        // so the screen edges sample the image rather than fading to the light edge blur leaves.
-        Color.clear
-            .overlay { Image(nsImage: cover).resizable().scaledToFill().padding(-36).blur(radius: 12, opaque: true) }
-            .clipped()
-            .overlay(.black.opacity(0.15))
-            .mask {
-                // Centred where macOS puts the account picture, name and password field (~110 pt above the bottom),
-                // and only as large as they are, so little of the real wallpaper shows.
-                Rectangle()
-                    .overlay(alignment: .bottom) {
-                        Ellipse().frame(width: 340, height: 220).blur(radius: 30).blendMode(.destinationOut)
-                    }
-                    .compositingGroup()
-            }
-    }
-}
-
-/// Date and time in the system lock screen's place and style, for when the backdrop covers them.
-private struct LockClock: View {
-    var body: some View {
-        TimelineView(.everyMinute) { context in
-            VStack(spacing: 0) {
-                Text(context.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
-                    .font(.system(size: 24, weight: .semibold))
-                Text(context.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
-                    .font(.system(size: 120, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-            }
-            .foregroundStyle(.white.opacity(0.85))
-            .shadow(color: .black.opacity(0.2), radius: 8)
-        }
     }
 }
