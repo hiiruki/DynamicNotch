@@ -44,15 +44,19 @@ enum LockWallpaper {
     }
 
     /// Puts the saved wallpaper store back and restarts WallpaperAgent so it reads it. Does nothing if nothing was swapped.
+    /// The agent rewrites the store from memory (at every lock and unlock) and launchd relaunches it the moment it dies,
+    /// so killing it first let the new agent load the cover before the store was back, then write the cover over it.
+    /// Frozen, it can neither write nor be replaced; killed outright, it can't flush on the way out.
     static func restore() {
         let files = Files.system
         guard FileManager.default.fileExists(atPath: files.backup.path) else { return }
-        run("/usr/bin/killall", "WallpaperAgent") // launchd starts it again; it then loads the restored store
+        run("/usr/bin/killall", "-STOP", "WallpaperAgent")
         do {
             try putBack(files)
         } catch {
             NSLog("DynamicNotch: restoring the wallpaper failed, backup kept for the next launch: \(error)")
         }
+        run("/usr/bin/killall", "-KILL", "WallpaperAgent")
     }
 
     /// Copies the store aside, unless a copy is already there: a second track while locked must keep
