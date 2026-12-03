@@ -6,12 +6,19 @@ struct IslandView: View {
 
     var body: some View {
         let expanded = [.expanded, .intro].contains(model.mode)
+        // Opening springs out with a little overshoot, like the iPhone island; closing settles without bouncing.
+        let animation: Animation = model.size.height > model.notchSize.height
+            ? .spring(response: 0.42, dampingFraction: 0.74)
+            : .spring(response: 0.36, dampingFraction: 0.92)
         content
+            .id(model.mode) // a new mode swaps the content through the transition below
+            .transition(.island)
             .frame(width: model.size.width, height: model.size.height)
             .background(.black)
             .clipShape(NotchShape(topCornerRadius: expanded ? 14 : 4, bottomCornerRadius: expanded ? 24 : 13))
             .shadow(color: .black.opacity(expanded ? 0.4 : 0), radius: 10, y: 4)
-            .animation(.spring(response: 0.35, dampingFraction: 0.75), value: model.mode)
+            .animation(animation, value: model.mode)
+            .animation(animation, value: model.size) // banners resize within the same mode
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
@@ -83,6 +90,24 @@ struct IslandView: View {
         .font(.system(size: 11, weight: .semibold))
         .padding(.horizontal, 12) // 4pt ear + 8pt inset
     }
+}
+
+private struct Blur: ViewModifier {
+    let radius: CGFloat
+
+    func body(content: Content) -> some View { content.blur(radius: radius) }
+}
+
+private extension AnyTransition {
+    static let blur = AnyTransition.modifier(active: Blur(radius: 6), identity: Blur(radius: 0))
+
+    /// Old content fades out first (0.1 s), then the new content blurs and fades in while the island settles,
+    /// so the two never show on top of each other.
+    static let island = AnyTransition.asymmetric(
+        insertion: blur.combined(with: .opacity).combined(with: .scale(scale: 0.94, anchor: .top))
+            .animation(.easeOut(duration: 0.28).delay(0.12)),
+        removal: blur.combined(with: .opacity).animation(.easeIn(duration: 0.1))
+    )
 }
 
 /// SF Symbols ship 0/25/50/75/100% battery glyphs.
