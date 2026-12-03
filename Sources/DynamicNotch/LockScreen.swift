@@ -35,7 +35,8 @@ private struct LockScreenSpace {
     }
 }
 
-/// Weather, battery and the player on the lock screen: a status line under the clock, the player above the password.
+/// Weather, battery and the player on the lock screen: a status line under the clock, the player above the password,
+/// and optionally the album art filling the screen.
 @Observable final class LockScreen {
     /// Battery of connected Bluetooth headphones, read each time the screen locks.
     private(set) var headphones: (name: String, battery: Int)?
@@ -47,12 +48,9 @@ private struct LockScreenSpace {
         contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
     )
 
-    var enabled: Bool {
-        get { UserDefaults.standard.object(forKey: "showOnLockScreen") as? Bool ?? true }
-        set {
-            UserDefaults.standard.set(newValue, forKey: "showOnLockScreen")
-            if newValue { weather.refresh() }
-        }
+    /// Weather only when it's shown, and only while unlocked: the location prompt can't be answered on the lock screen.
+    func refreshWeather() {
+        if Setting.isOn(Setting.showOnLockScreen) && Setting.isOn(Setting.lockScreenWeather) { weather.refresh() }
     }
 
     init(model: NotchModel, media: MediaController, power: PowerMonitor) {
@@ -68,15 +66,15 @@ private struct LockScreenSpace {
         center.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in
             self?.window.orderOut(nil)
         }
-        if enabled { weather.refresh() } // asks for location now: the prompt can't be answered on the lock screen
+        refreshWeather()
     }
 
     private func locked() {
-        guard enabled, let space, let screen = NSScreen.builtIn else { return }
+        guard Setting.isOn(Setting.showOnLockScreen), let space, let screen = NSScreen.builtIn else { return }
         window.setFrame(screen.frame, display: true)
         space.add(window)
         window.orderFrontRegardless()
-        weather.refresh()
+        refreshWeather()
         if let app = model.track?.app { media.refresh(app) } // resync the progress bar
         let devices = HeadphonesMonitor.connectedAudioDevices()
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -94,23 +92,36 @@ struct LockScreenView: View {
     let media: MediaController
     let power: PowerMonitor
 
+    @AppStorage(Setting.lockScreenWeather) private var showsWeather = true
+    @AppStorage(Setting.lockScreenArtwork) private var artworkMode = true
+    @AppStorage(Setting.glassStyle) private var glassStyle = GlassStyle.regular
+    @AppStorage(Setting.glassTint) private var glassTint = 0.1
+
     var body: some View {
-        VStack(spacing: 0) {
-            status.padding(.top, 262) // just under the system clock
-            Spacer()
-            if let track = model.track {
-                let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
-                let player = Player(track: track, model: model, media: media)
-                    .padding(EdgeInsets(top: 20, leading: 22, bottom: 16, trailing: 22))
-                    .frame(width: 420)
-                Group {
-                    if #available(macOS 26, *) {
-                        player.glassEffect(.regular, in: shape)
-                    } else {
-                        player.background(.ultraThinMaterial, in: shape)
-                    }
+        let cover = artworkMode ? model.track?.cover : nil
+        ZStack {
+            if let cover { Backdrop(cover: cover) }
+            VStack(spacing: 0) {
+                if let cover {
+                    // The backdrop hides the system clock, so it's drawn here in the same place.
+                    LockClock().padding(.top, 82)
+                    status.padding(.top, 14)
+                    Artwork(image: cover, corner: 14)
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: 300)
+                        .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+                        .padding(.vertical, 24)
+                } else {
+                    status.padding(.top, 262) // just under the system clock
+                    Spacer()
                 }
-                .padding(.bottom, 250) // clear of the account picture and password field
+                if let track = model.track {
+                    Player(track: track, model: model, media: media, showsArtwork: cover == nil)
+                        .padding(EdgeInsets(top: 20, leading: 22, bottom: 16, trailing: 22))
+                        .frame(width: 420)
+                        .liquidGlass(glassStyle, tint: glassTint, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        .padding(.bottom, cover == nil ? 250 : 200) // clear of the account picture and password field
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -118,7 +129,7 @@ struct LockScreenView: View {
 
     private var status: some View {
         HStack(spacing: 20) {
-            if let weather = lock.weather.current {
+            if showsWeather, let weather = lock.weather.current {
                 Label(weather.temperature, systemImage: weather.symbol)
             }
             Label("\(power.state.percent)%", systemImage: power.state.onAC ? "bolt.fill" : batterySymbol(power.state.percent))
@@ -129,5 +140,37 @@ struct LockScreenView: View {
         .font(.system(size: 17, weight: .semibold).monospacedDigit())
         .foregroundStyle(.white.opacity(0.85))
         .shadow(color: .black.opacity(0.25), radius: 4)
+    }
+}
+
+/// The cover stretched over the whole lock screen, softened just enough that a 640 px image doesn't show its pixels.
+/// The account picture and password field stay on top: macOS draws them above this level.
+private struct Backdrop: View {
+    let cover: NSImage
+
+    var body: some View {
+        // Color.clear takes exactly the screen size. The cover overflows it by the blur's reach before blurring,
+        // so the screen edges sample the image rather than fading to the light edge blur leaves.
+        Color.clear
+            .overlay { Image(nsImage: cover).resizable().scaledToFill().padding(-36).blur(radius: 12, opaque: true) }
+            .clipped()
+            .overlay(.black.opacity(0.15))
+    }
+}
+
+/// Date and time in the system lock screen's place and style, for when the backdrop covers them.
+private struct LockClock: View {
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            VStack(spacing: 0) {
+                Text(context.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                    .font(.system(size: 24, weight: .semibold))
+                Text(context.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+                    .font(.system(size: 120, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+            }
+            .foregroundStyle(.white.opacity(0.85))
+            .shadow(color: .black.opacity(0.2), radius: 8)
+        }
     }
 }

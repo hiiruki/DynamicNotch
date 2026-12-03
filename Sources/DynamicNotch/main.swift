@@ -1,5 +1,4 @@
 import AppKit
-import ServiceManagement
 import SwiftUI
 
 /// Lets the media buttons react to the first click even though the panel never becomes key.
@@ -12,7 +11,7 @@ extension NSScreen {
     static var builtIn: NSScreen? { screens.first { $0.safeAreaInsets.top > 0 } ?? main }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = NotchModel()
     private lazy var media = MediaController(model: model)
     private var power: PowerMonitor?
@@ -23,18 +22,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hoverTimer: Timer?
     private var screen: NSScreen?
     private let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    private let launchAtLoginItem = NSMenuItem(
-        title: "Launch at Login", action: #selector(AppDelegate.toggleLaunchAtLogin), keyEquivalent: ""
-    )
-    private let automaticUpdatesItem = NSMenuItem(
-        title: "Automatically Check for Updates", action: #selector(AppDelegate.toggleAutomaticUpdates), keyEquivalent: ""
-    )
-    private let lockScreenItem = NSMenuItem(
-        title: "Show on Lock Screen", action: #selector(AppDelegate.toggleLockScreen), keyEquivalent: ""
-    )
+    private let launchAtLogin = LaunchAtLogin()
+    private var controlCenter: ControlCenterWindowController?
     private let updater = Updater()
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        UserDefaults.standard.register(defaults: Setting.defaults)
+        NSApp.mainMenu = makeMainMenu()
         updater.start()
     }
 
@@ -57,18 +51,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Mouse-moved monitoring needs no permission; it only fires while the cursor is over other apps.
         NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in self?.updateHover() }
 
-        let power = PowerMonitor { [weak self] activity in self?.show(activity) }
+        let power = PowerMonitor { [weak self] activity in
+            if Setting.isOn(Setting.batteryAlerts) { self?.show(activity) }
+        }
         self.power = power
-        lockScreen = LockScreen(model: model, media: media, power: power)
-        headphones = HeadphonesMonitor { [weak self] name, battery in self?.show(.headphones(name: name, battery: battery)) }
+        let lockScreen = LockScreen(model: model, media: media, power: power)
+        self.lockScreen = lockScreen
+        headphones = HeadphonesMonitor { [weak self] name, battery in
+            if Setting.isOn(Setting.headphonesAlerts) { self?.show(.headphones(name: name, battery: battery)) }
+        }
         output = AudioOutputMonitor { [weak self] device in self?.outputChanged(device) }
 
         enableLaunchAtLoginOnFirstRun()
         showIntroIfNew()
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = Self.menuBarIcon
-        item.menu = makeMenu()
+        item.menu = makeStatusMenu()
         statusItem = item
+        controlCenter = ControlCenterWindowController(
+            context: ControlCenterContext(launchAtLogin: launchAtLogin, updater: updater, media: media, lockScreen: lockScreen)
+        )
+        if !launchedAtLogin { showControlCenter() }
+    }
+
+    /// Login items start in the background; opening the app any other way (Finder, Dock, Spotlight) shows the window.
+    private var launchedAtLogin: Bool {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        return event?.eventID == AEEventID(kAEOpenApplication)
+            && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+
+    /// Clicking the Dock icon while no window is open.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showControlCenter()
+        return true
+    }
+
+    @objc private func showControlCenter() {
+        controlCenter?.show()
     }
 
     /// The hello intro, once after an install and once after each update.
@@ -83,27 +103,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.model.intro = subtitle }
     }
 
-    private func makeMenu() -> NSMenu {
+    private func makeStatusMenu() -> NSMenu {
         let menu = NSMenu()
-        menu.delegate = self
-        let about = menu.addItem(withTitle: "About Dynamic Notch", action: #selector(showAbout), keyEquivalent: "")
-        about.target = self
-        let check = menu.addItem(withTitle: "Check for Updates…", action: #selector(Updater.checkForUpdates), keyEquivalent: "")
-        check.target = updater
+        menu.addItem(withTitle: "Open Dynamic Notch…", action: #selector(showControlCenter), keyEquivalent: "").target = self
         menu.addItem(.separator())
-        launchAtLoginItem.target = self
-        menu.addItem(launchAtLoginItem)
-        automaticUpdatesItem.target = self
-        menu.addItem(automaticUpdatesItem)
-        lockScreenItem.target = self
-        menu.addItem(lockScreenItem)
+        menu.addItem(withTitle: "About Dynamic Notch", action: #selector(showAbout), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Check for Updates…", action: #selector(Updater.checkForUpdates), keyEquivalent: "").target = updater
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Dynamic Notch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
     }
 
+    /// The menu bar's app and Window menus, now that the app is a regular one with a window.
+    private func makeMainMenu() -> NSMenu {
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "About Dynamic Notch", action: #selector(showAbout), keyEquivalent: "").target = self
+        appMenu.addItem(withTitle: "Check for Updates…", action: #selector(Updater.checkForUpdates), keyEquivalent: "").target = updater
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Settings…", action: #selector(showControlCenter), keyEquivalent: ",").target = self
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Hide Dynamic Notch", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Quit Dynamic Notch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let windowMenu = NSMenu(title: "Window")
+        windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        NSApp.windowsMenu = windowMenu
+        let main = NSMenu()
+        main.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = appMenu
+        main.addItem(withTitle: "Window", action: nil, keyEquivalent: "").submenu = windowMenu
+        return main
+    }
+
     @objc private func showAbout() {
-        NSApp.activate() // a menu bar app isn't active, so the panel would open behind other windows
+        NSApp.activate() // opened from the status menu, the app may not be active and the panel would open behind
         NSApp.orderFrontStandardAboutPanel(options: [.credits: Self.aboutCredits])
     }
 
@@ -121,14 +153,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return credits
     }()
 
-    @objc private func toggleAutomaticUpdates() {
-        updater.automaticallyChecks.toggle()
-    }
-
-    @objc private func toggleLockScreen() {
-        lockScreen?.enabled.toggle()
-    }
-
     /// Menu bar glyph: a display outline with the notch. A template image, so it follows light and dark menu bars.
     private static let menuBarIcon: NSImage = {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
@@ -145,6 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func outputChanged(_ device: AudioOutputMonitor.Device) {
         media.meter.outputChanged()
+        guard Setting.isOn(Setting.outputAlerts) else { return }
         // The banner usually comes first; the battery alert for the same device follows ~2 s later and replaces it.
         // If that battery alert is already up, keep it rather than covering it with the name.
         if case .headphones(let name, _) = model.activity, name == device.name { return }
@@ -159,32 +184,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        // Read live: the user can also flip it in System Settings › General › Login Items.
-        launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        automaticUpdatesItem.state = updater.automaticallyChecks ? .on : .off
-        lockScreenItem.state = lockScreen?.enabled == true ? .on : .off
-    }
-
-    /// On by default, but only once: afterwards the menu toggle (or System Settings) decides.
+    /// On by default, but only once: afterwards the Control Center toggle (or System Settings) decides.
     private func enableLaunchAtLoginOnFirstRun() {
         let key = "didSetUpLaunchAtLogin"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
-        setLaunchAtLogin(true)
-    }
-
-    @objc private func toggleLaunchAtLogin() {
-        setLaunchAtLogin(SMAppService.mainApp.status != .enabled)
-    }
-
-    private func setLaunchAtLogin(_ enabled: Bool) {
-        do {
-            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-        } catch {
-            NSLog("DynamicNotch: launch at login \(enabled ? "enable" : "disable") failed: \(error)")
-        }
-        if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        launchAtLogin.set(true)
     }
 
     private func layout() {
@@ -227,5 +232,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
-app.setActivationPolicy(.accessory)
+app.setActivationPolicy(.regular)
 app.run()

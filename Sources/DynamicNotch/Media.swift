@@ -61,6 +61,7 @@ enum MediaApp: String, CaseIterable {
             // Pre-sized for the 52pt player and 16pt compact frames in IslandView.
             artwork: artwork?.downsampled(toPoints: 52),
             thumbnail: artwork?.downsampled(toPoints: 16),
+            cover: artwork,
             tint: artwork?.barTint
         )
     }
@@ -172,11 +173,16 @@ final class MediaController {
 
     func refresh(_ app: MediaApp) {
         // `tell application` would launch a closed player.
-        guard app.isRunning else { return clear(app) }
+        guard app.isRunning, Setting.isOn(Setting.nowPlaying) else { return clear(app) }
         queue.async { [weak self] in
             let track = app.fetch()
             DispatchQueue.main.async { self?.apply(track, from: app) }
         }
+    }
+
+    /// After Now Playing is switched on or off in the Control Center.
+    func refreshAll() {
+        MediaApp.allCases.forEach(refresh)
     }
 
     func send(_ command: String, to app: MediaApp) {
@@ -192,7 +198,7 @@ final class MediaController {
     }
 
     private func apply(_ track: Track?, from app: MediaApp) {
-        guard let track else { return clear(app) }
+        guard let track, Setting.isOn(Setting.nowPlaying) else { return clear(app) }
         // A paused player must not steal the island from one that is playing.
         if let current = model.track, current.app != app, current.playing, !track.playing { return }
         model.track = track

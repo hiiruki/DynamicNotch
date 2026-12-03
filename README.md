@@ -46,15 +46,25 @@ When AirPods or other Bluetooth headphones connect, a ring shows their battery. 
 
 ### Lock Screen
 
-When the Mac is locked, a status line under the clock shows the weather, the battery (a bolt while charging) and the battery of connected Bluetooth headphones. While music is playing, a Liquid Glass player sits above the password field, and its buttons and seek bar work without unlocking. On macOS 14 and 15 the player uses a frosted background instead. Turn it off with **Show on Lock Screen** in the menu bar menu.
+When the Mac is locked, a status line under the clock shows the weather, the battery (a bolt while charging) and the battery of connected Bluetooth headphones. While music is playing, a Liquid Glass player sits above the password field, and its buttons and seek bar work without unlocking. On macOS 14 and 15 the player uses a frosted background instead.
 
 <p align="center"><img src="docs/showcase/lockscreen.png" width="480" alt="Weather, battery and a glass player on the lock screen"></p>
+
+With **Full Album Art** on, the cover fills the lock screen while music plays and sits large above the player, with the date and time drawn over it.
+
+<p align="center"><img src="docs/showcase/lockscreen-art.png" width="480" alt="The album cover filling the lock screen above the player"></p>
+
+### Control Center
+
+Dynamic Notch is a regular app as well as a menu bar icon: open it from the Dock, Launchpad or the menu bar icon to turn each feature on or off and to choose the Liquid Glass style (Regular, Clear or Frosted) and tint. The window and the lock screen player use the same glass. When it starts at login, only the island and the menu bar icon appear.
+
+<p align="center"><img src="docs/showcase/controlcenter.png" width="560" alt="The Control Center window with the Appearance pane open"></p>
 
 ### Also
 
 - Live activities stay as wide as the notch plus a 28 pt wing on each side, so menu bar icons beside the notch stay visible.
-- Launch at Login, toggled from the menu bar icon.
-- Updates itself with [Sparkle](https://sparkle-project.org): it checks once a day (toggle **Automatically Check for Updates** in the menu) and posts a notification when a new version is ready, or choose **Check for Updates…**.
+- Launch at Login, in the Control Center's General pane.
+- Updates itself with [Sparkle](https://sparkle-project.org): it checks once a day (toggle **Check Automatically** in General) and posts a notification when a new version is ready, or choose **Check for Updates…**.
 
 ## Requirements
 
@@ -84,7 +94,7 @@ open build/DynamicNotch.app
 
 The first build downloads the SwiftLint plugin. SwiftLint runs on every build in strict mode, so warnings fail the build.
 
-To keep it installed, copy `build/DynamicNotch.app` to `/Applications`, open that copy once, then turn **Launch at Login** off and on from the menu bar icon so the login item points to it.
+To keep it installed, copy `build/DynamicNotch.app` to `/Applications`, open that copy once, then turn **Launch at Login** off and on in the Control Center so the login item points to it.
 
 ## Releases
 
@@ -115,6 +125,7 @@ The app is signed with the hardened runtime, so other programs can't inject code
 
 - Now Playing supports Spotify and Apple Music only. Other players (such as browsers) would need macOS's private Now Playing API, which macOS 15.4 and later restrict.
 - macOS has no public API for drawing on the lock screen. The lock screen uses private SkyLight calls, as boring.notch does, so a macOS update could stop it from showing.
+- Nothing can be drawn between the lock screen's wallpaper and its clock, so Full Album Art covers the system clock with its own and also covers the account picture and password field. Touch ID and typing the password still work.
 - The sound bars react to everything the Mac plays, not just the music player.
 - Builds are ad-hoc signed, so macOS may ask for the permissions again after a rebuild or an update.
 - With the lid closed (no notch on screen), a stand-in notch is drawn in the menu bar.

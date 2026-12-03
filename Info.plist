@@ -30,8 +30,6 @@
 	<string>Dynamic Notch listens to what is playing to animate the sound bars. Audio is analysed live and never recorded.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Dynamic Notch shows a live activity with the battery level when your AirPods or other headphones connect.</string>
-	<key>LSUIElement</key>
-	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Dynamic Notch reads the current track from Spotify and Music and sends play, pause and skip commands.</string>
 	<key>NSLocationUsageDescription</key>

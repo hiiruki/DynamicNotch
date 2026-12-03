@@ -2,8 +2,8 @@ import AppKit
 import Sparkle
 import UserNotifications
 
-/// Sparkle updates for a menu bar app. Sparkle keeps a background app's scheduled update alert behind other windows,
-/// so while one is up the app shows in the Dock, and a notification says an update is ready (Sparkle's gentle reminders).
+/// Sparkle updates. Scheduled update alerts can open while the app is in the background,
+/// so a notification also says an update is ready (Sparkle's gentle reminders).
 final class Updater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate, UNUserNotificationCenterDelegate {
     private static let notificationID = "update-available"
     private lazy var controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: self)
@@ -36,7 +36,6 @@ final class Updater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate
     func standardUserDriverWillHandleShowingUpdate(
         _ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState
     ) {
-        NSApp.setActivationPolicy(.regular)
         guard !state.userInitiated else { return }
         let content = UNMutableNotificationContent()
         content.title = "Dynamic Notch \(update.displayVersionString) is available"
@@ -51,7 +50,6 @@ final class Updater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate
 
     func standardUserDriverWillFinishUpdateSession() {
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.notificationID])
-        NSApp.setActivationPolicy(.accessory)
     }
 
     // MARK: Notifications

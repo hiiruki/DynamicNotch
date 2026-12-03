@@ -171,6 +171,8 @@ struct Player: View {
     let track: Track
     let model: NotchModel
     let media: MediaController
+    /// Off on the lock screen when the album art is already shown large.
+    var showsArtwork = true
 
     var body: some View {
         VStack(spacing: 10) {
@@ -178,7 +180,7 @@ struct Player: View {
                 // Like tapping the iPhone island: artwork, title and artist jump to the player app.
                 Button { track.app.open() } label: {
                     HStack(spacing: 12) {
-                        Artwork(image: track.artwork, corner: 10).frame(width: 52, height: 52)
+                        if showsArtwork { Artwork(image: track.artwork, corner: 10).frame(width: 52, height: 52) }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(track.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                             // Like Spotify, the explicit mark leads the artist line.

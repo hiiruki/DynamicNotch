@@ -63,6 +63,8 @@ struct Track {
     /// Cover sized for the expanded player, and a smaller copy for the compact island.
     var artwork: NSImage?
     var thumbnail: NSImage?
+    /// The cover as the player app gave it, for the lock screen's full album art.
+    var cover: NSImage?
     /// Colour derived from the cover that tints the sound bars, like the iPhone island.
     var tint: NSColor?
     var fetchedAt = Date()
