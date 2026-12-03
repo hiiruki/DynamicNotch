@@ -80,24 +80,29 @@ private struct LockScreenSpace {
         }
         LockWallpaper.restore() // left over from a crash while locked
         refreshWeather()
+        watchTrack()
     }
 
+    /// Leaves the pause countdown alone: restoring the wallpaper restarts WallpaperAgent, after which macOS
+    /// posts an unlock and a lock again, and a reset here put the cover straight back.
     private func unlocked() {
         isLocked = false
-        pauseTimer?.cancel()
-        pauseTimer = nil
-        pausedTooLong = false
         hideCover()
         window.orderOut(nil)
     }
 
-    /// Keeps the wallpaper on the current track's cover while locked, and puts the real one back when music stops
-    /// or stays paused longer than the Control Center setting (counted from the pause, or the lock if later).
-    private func followCover() {
-        guard isLocked else { return }
-        let track = withObservationTracking { model.track } onChange: { [weak self] in
-            DispatchQueue.main.async { self?.followCover() }
+    /// Follows the track for good, unlocked too, so a pause is counted from when it happened.
+    private func watchTrack() {
+        withObservationTracking { _ = model.track } onChange: { [weak self] in
+            DispatchQueue.main.async { self?.watchTrack() }
         }
+        followCover()
+    }
+
+    /// Keeps the wallpaper on the current track's cover while locked, and puts the real one back when music stops
+    /// or has been paused longer than the Control Center setting.
+    private func followCover() {
+        let track = model.track
         let limit = UserDefaults.standard.double(forKey: Setting.lockScreenArtworkPaused)
         if track?.playing == true {
             pauseTimer?.cancel()
@@ -111,6 +116,7 @@ private struct LockScreenSpace {
             pauseTimer = timer
             DispatchQueue.main.asyncAfter(deadline: .now() + limit, execute: timer)
         }
+        guard isLocked else { return }
         guard Setting.isOn(Setting.lockScreenArtwork), !pausedTooLong, let track, let cover = track.cover else { return hideCover() }
         showsArt = true
         let key = "\(track.app.rawValue)\u{0}\(track.title)\u{0}\(track.artist)"
