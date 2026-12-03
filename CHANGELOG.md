@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.3](https://github.com/hiiruki/DynamicNotch/compare/v0.8.2...v0.8.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **lockscreen:** soften the album art wallpaper ([e911510](https://github.com/hiiruki/DynamicNotch/commit/e9115103f409f4691b72d3bfe701fd441ab3195e))
+
 ## [0.8.2](https://github.com/hiiruki/DynamicNotch/compare/v0.8.1...v0.8.2) (2026-12-03)
 
 
