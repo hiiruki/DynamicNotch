@@ -81,8 +81,7 @@ struct WeatherTests {
 
     @Test func readsOpenMeteoCurrentWeather() throws {
         let json = #"{"current":{"time":"2026-12-03T12:00","interval":900,"temperature_2m":17.4,"weather_code":61,"is_day":0}}"#
-        let current = try WeatherMonitor.current(fromForecast: Data(json.utf8))
-        #expect(current.symbol == "cloud.rain")
-        #expect(current.temperature.contains("17"))
+        // Decoding throws if any key is misnamed; the temperature text depends on the locale (°C or °F), so it isn't pinned.
+        #expect(try WeatherMonitor.current(fromForecast: Data(json.utf8)).symbol == "cloud.rain")
     }
 }
