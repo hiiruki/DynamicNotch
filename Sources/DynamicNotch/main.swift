@@ -64,10 +64,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         output = AudioOutputMonitor { [weak self] device in self?.outputChanged(device) }
 
         enableLaunchAtLoginOnFirstRun()
+        showIntroIfNew()
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = Self.menuBarIcon
         item.menu = makeMenu()
         statusItem = item
+    }
+
+    /// The hello intro, once after an install and once after each update.
+    private func showIntroIfNew() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let seen = UserDefaults.standard.string(forKey: "introSeenVersion")
+        guard seen != version else { return }
+        // Marked seen now, so quitting without clicking Get Started doesn't show it again.
+        UserDefaults.standard.set(version, forKey: "introSeenVersion")
+        let subtitle = seen == nil ? "Welcome to Dynamic Notch" : "Updated to version \(version)"
+        // A beat after launch, so the island visibly springs open.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.model.intro = subtitle }
     }
 
     private func makeMenu() -> NSMenu {
@@ -183,8 +196,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // shortcut: no hardware notch (clamshell / external only) draws a fake notch in the menu bar; add a non-notch layout if that matters.
             model.notchSize = CGSize(width: 185, height: NSStatusBar.system.thickness)
         }
-        // Fixed panel big enough for the expanded island plus shadow; SwiftUI animates the island inside it.
-        let size = CGSize(width: 560, height: model.notchSize.height + 180)
+        // Fixed panel big enough for the expanded island or the intro plus shadow; SwiftUI animates the island inside it.
+        let size = CGSize(width: 560, height: model.notchSize.height + 200)
         panel.setFrame(topCentered(size, on: screen), display: true)
     }
 

@@ -68,6 +68,18 @@ struct AudioOutputTests {
     }
 }
 
+struct IntroTests {
+    @Test func introStaysUpUntilGetStarted() {
+        let model = NotchModel()
+        model.intro = "Welcome to Dynamic Notch"
+        model.hovering = true
+        model.activity = .charging(percent: 50)
+        #expect(model.mode == .intro) // a hover or live activity must not hide the Get Started button
+        model.intro = nil
+        #expect(model.mode == .activity)
+    }
+}
+
 struct WeatherTests {
     @Test func symbolsByWMOCodeAndDaylight() {
         #expect(WeatherMonitor.symbol(code: 0, isDay: true) == "sun.max")

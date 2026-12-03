@@ -5,7 +5,7 @@ struct IslandView: View {
     let media: MediaController
 
     var body: some View {
-        let expanded = model.mode == .expanded
+        let expanded = [.expanded, .intro].contains(model.mode)
         content
             .frame(width: model.size.width, height: model.size.height)
             .background(.black)
@@ -28,6 +28,8 @@ struct IslandView: View {
                 AudioBars(meter: media.meter, tint: model.track?.tint)
             }
             .foregroundStyle(.white)
+        case .intro:
+            if let subtitle = model.intro { IntroView(subtitle: subtitle, model: model) }
         case .expanded:
             if let track = model.track {
                 Player(track: track, model: model, media: media)

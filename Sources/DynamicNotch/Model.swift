@@ -9,10 +9,13 @@ import Observation
     /// Seek-bar position (seconds) while the user drags it; nil when following playback.
     var scrubbing: Double?
     var notchSize = CGSize(width: 185, height: 32)
+    /// Subtitle of the hello intro shown after an install or an update; nil once Get Started is clicked.
+    var intro: String?
 
-    enum Mode { case idle, music, activity, expanded }
+    enum Mode { case idle, music, activity, expanded, intro }
 
     var mode: Mode {
+        if intro != nil { return .intro }
         if hovering && track != nil { return .expanded }
         if activity != nil { return .activity }
         return track?.playing == true ? .music : .idle
@@ -28,6 +31,7 @@ import Observation
         case .music: return CGSize(width: n.width + 56, height: n.height)
         case .activity: return CGSize(width: n.width + 56, height: n.height + (activity?.showsBanner == true ? 28 : 0))
         case .expanded: return CGSize(width: max(n.width + 160, 420), height: n.height + 136)
+        case .intro: return CGSize(width: 400, height: n.height + 176)
         }
     }
 }

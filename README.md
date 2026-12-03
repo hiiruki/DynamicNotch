@@ -10,6 +10,12 @@
 
 ## Features
 
+### Welcome
+
+After an install, and once after each update, the island opens with a handwritten "hello". **Get Started** returns it to the usual island.
+
+<p align="center"><img src="docs/showcase/intro.gif" width="440" alt="The island opens, writes hello, and closes after Get Started"></p>
+
 ### Now Playing
 
 While Spotify or Apple Music plays, the album artwork and live sound bars sit either side of the notch. The bars follow the actual audio (five frequency bands) and take their colour from the album cover, like the iPhone.
