@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/hiiruki/DynamicNotch/compare/v0.13.0...v0.14.0) (2026-12-04)
+
+
+### Features
+
+* **island:** leave the idle island out of screenshots and recordings ([435478d](https://github.com/hiiruki/DynamicNotch/commit/435478d1a8cc650024cf14ebaf84a752955df80c))
+
 ## [0.13.0](https://github.com/hiiruki/DynamicNotch/compare/v0.12.0...v0.13.0) (2026-12-03)
 
 
