@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/hiiruki/DynamicNotch/compare/v0.14.0...v0.14.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **lockscreen:** keep a wallpaper picked after a crash, and soften covers off the main thread ([9be7133](https://github.com/hiiruki/DynamicNotch/commit/9be71337388207afd1b98df2f997f747e9f3f8c7))
+
 ## [0.14.0](https://github.com/hiiruki/DynamicNotch/compare/v0.13.0...v0.14.0) (2026-12-04)
 
 
