@@ -24,7 +24,7 @@ While Spotify or Apple Music plays, the album artwork and live sound bars sit ei
 
 ### Player
 
-Hover over the notch to expand it: artwork, title and artist, a seek bar you can click or drag, previous / play-pause / next, and shuffle and repeat on either side (lit when on). In Music, repeat also cycles to repeating the current song (**1** on the icon); Spotify's AppleScript only has repeat on or off, so there it's on or off. Explicit Spotify tracks show an **E** badge before the artist, like in Spotify. Click the artwork or title to jump to Spotify or Music.
+Hover over the notch to expand it: artwork, title and artist, a seek bar you can click or drag, previous / play-pause / next, and shuffle and repeat on either side (lit when on). In Music, repeat also cycles to repeating the current song (**1** on the icon); Spotify's AppleScript only has repeat on or off, so there it's on or off. Explicit Spotify tracks show an **E** badge before the artist, like in Spotify. Click the artwork or title to jump to Spotify or Music. Like on the iPhone, screenshots and screen recordings leave the island out while it has nothing to show.
 
 <p align="center"><img src="docs/showcase/player.png" width="560" alt="Expanded player with seek bar and controls"></p>
 

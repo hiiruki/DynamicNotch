@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.contentView = FirstMouseHostingView(rootView: IslandView(model: model, media: media))
         layout()
         panel.orderFrontRegardless()
+        followMode()
 
         let screensChanged = NSApplication.didChangeScreenParametersNotification
         NotificationCenter.default.addObserver(forName: screensChanged, object: nil, queue: .main) { [weak self] _ in
@@ -81,6 +82,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             context: ControlCenterContext(launchAtLogin: launchAtLogin, updater: updater, media: media, lockScreen: lockScreen)
         )
         if !launchedAtLogin { showControlCenter() }
+    }
+
+    /// Like the iPhone, screenshots and recordings leave the island out unless it's showing something:
+    /// idle, it's only a black stand-in for the notch.
+    private func followMode() {
+        let idle = withObservationTracking { model.mode == .idle } onChange: { [weak self] in
+            DispatchQueue.main.async { self?.followMode() }
+        }
+        panel.sharingType = idle ? .none : .readOnly
     }
 
     /// Login items start in the background; opening the app any other way (Finder, Dock, Spotlight) shows the window.
@@ -237,6 +247,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 }
+
+/// Only used on the main thread; observation's `onChange` hops back to it before touching anything.
+extension AppDelegate: @unchecked Sendable {}
 
 let app = NSApplication.shared
 let delegate = AppDelegate()
