@@ -22,17 +22,40 @@ enum LockWallpaper {
 
     /// Made once: a CIContext is expensive, and a cover is softened on every track change while locked.
     private static let context = CIContext()
+    /// Blurring and encoding a cover takes up to ~150 ms (the first time), so it runs off the main thread.
+    private static let queue = DispatchQueue(label: "DynamicNotch.wallpaper", qos: .userInitiated)
+    /// Bumped on the main thread by every show and restore, so a cover still being softened in the background
+    /// is dropped if the Mac was unlocked, or the track changed again, in the meantime.
+    private static var generation = 0
 
-    /// Sets `cover` as the desktop picture on every screen, saving the user's wallpaper first.
+    /// Sets `cover` as the desktop picture on every screen, saving the user's wallpaper first. Call on the main thread.
     static func show(_ cover: NSImage) {
+        generation += 1
+        guard let source = cover.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        let current = generation, folder = Files.system.folder
+        queue.async {
+            guard let png = softened(source) else { return }
+            // A new name per cover: the same URL would be taken as unchanged.
+            let file = folder.appending(path: "Lock Screen Cover \(UUID().uuidString).png")
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try png.write(to: file)
+            } catch {
+                return NSLog("DynamicNotch: lock screen cover failed: \(error)")
+            }
+            DispatchQueue.main.async { apply(file, generation: current) }
+        }
+    }
+
+    private static func apply(_ file: URL, generation current: Int) {
+        guard current == generation else {
+            try? FileManager.default.removeItem(at: file) // superseded while it was being softened
+            return
+        }
         let files = Files.system
         do {
             try backUp(files)
-            guard let png = softened(cover) else { return }
-            removeCovers(in: files.folder)
-            // A new name per cover: the same URL would be taken as unchanged.
-            let file = files.folder.appending(path: "Lock Screen Cover \(UUID().uuidString).png")
-            try png.write(to: file)
+            removeCovers(in: files.folder, except: file)
             let fill: [NSWorkspace.DesktopImageOptionKey: Any] = [
                 .imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue, .allowClipping: true
             ]
@@ -48,6 +71,7 @@ enum LockWallpaper {
     /// so killing it first let the new agent load the cover before the store was back, then write the cover over it.
     /// Frozen, it can neither write nor be replaced; killed outright, it can't flush on the way out.
     static func restore() {
+        generation += 1
         let files = Files.system
         guard FileManager.default.fileExists(atPath: files.backup.path) else { return }
         run("/usr/bin/killall", "-STOP", "WallpaperAgent")
@@ -57,6 +81,24 @@ enum LockWallpaper {
             NSLog("DynamicNotch: restoring the wallpaper failed, backup kept for the next launch: \(error)")
         }
         run("/usr/bin/killall", "-KILL", "WallpaperAgent")
+    }
+
+    /// At launch, a backup means the app died while locked. It's put back only while a cover is still the wallpaper:
+    /// if the wallpaper was changed since, the backup is stale and putting it back would undo that choice.
+    static func recoverAtLaunch() {
+        run("/usr/bin/killall", "-CONT", "WallpaperAgent") // dying between restore's -STOP and -KILL leaves it frozen
+        let files = Files.system
+        guard FileManager.default.fileExists(atPath: files.backup.path) else { return }
+        let wallpapers = NSScreen.screens.compactMap { NSWorkspace.shared.desktopImageURL(for: $0) }
+        if wallpapers.isEmpty || wallpapers.contains(where: isCover) { restore() } else { discardBackup(files) }
+    }
+
+    static func isCover(_ file: URL) -> Bool { file.lastPathComponent.hasPrefix("Lock Screen Cover") }
+
+    /// Forgets a stale backup and its covers, leaving the wallpaper store alone.
+    static func discardBackup(_ files: Files) {
+        try? FileManager.default.removeItem(at: files.backup)
+        removeCovers(in: files.folder, except: nil)
     }
 
     /// Copies the store aside, unless a copy is already there: a second track while locked must keep
@@ -70,12 +112,11 @@ enum LockWallpaper {
     /// Moves the backup over the store and deletes the cover images.
     static func putBack(_ files: Files) throws {
         _ = try FileManager.default.replaceItemAt(files.store, withItemAt: files.backup)
-        removeCovers(in: files.folder)
+        removeCovers(in: files.folder, except: nil)
     }
 
     /// The cover blurred and dimmed a little, so it stays a backdrop behind the clock and the sharp cover above the player.
-    private static func softened(_ cover: NSImage) -> Data? {
-        guard let source = cover.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+    private static func softened(_ source: CGImage) -> Data? {
         let image = CIImage(cgImage: source)
         let blur = CIFilter.gaussianBlur()
         blur.inputImage = image.clampedToExtent() // no fade to transparent at the edges
@@ -87,9 +128,11 @@ enum LockWallpaper {
         return NSBitmapImageRep(cgImage: result).representation(using: .png, properties: [:])
     }
 
-    private static func removeCovers(in folder: URL) {
+    private static func removeCovers(in folder: URL, except kept: URL?) {
         let covers = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        for file in covers where file.lastPathComponent.hasPrefix("Lock Screen Cover") { try? FileManager.default.removeItem(at: file) }
+        for file in covers where isCover(file) && file.lastPathComponent != kept?.lastPathComponent {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     private static func run(_ path: String, _ arguments: String...) {

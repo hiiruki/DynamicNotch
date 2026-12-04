@@ -52,8 +52,9 @@ private struct LockScreenSpace {
     @ObservationIgnored private var isLocked = false
     /// The track whose cover is the wallpaper now, so play/pause refreshes don't set it again.
     @ObservationIgnored private var coverTrack: String?
-    /// Counts down while the music is paused; once it fires, the player and album art leave the lock screen until it plays again.
-    @ObservationIgnored private var pauseTimer: DispatchWorkItem?
+    /// Once the music has been paused past the Control Center limit, the player and album art leave the lock screen.
+    @ObservationIgnored private var countdown = PauseCountdown()
+    @ObservationIgnored private var recheck: DispatchWorkItem?
     private(set) var pausedTooLong = false
 
     /// Weather only when it's shown, and only while unlocked: the location prompt can't be answered on the lock screen.
@@ -78,7 +79,7 @@ private struct LockScreenSpace {
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
             LockWallpaper.restore()
         }
-        LockWallpaper.restore() // left over from a crash while locked
+        LockWallpaper.recoverAtLaunch()
         refreshWeather()
         watchTrack()
     }
@@ -102,19 +103,16 @@ private struct LockScreenSpace {
     /// Keeps the wallpaper on the current track's cover while locked, and puts the real one back when music stops
     /// or has been paused longer than the Control Center setting.
     private func followCover() {
-        let track = model.track
+        let track = model.track, now = Date()
+        if track?.playing == true { countdown.played() } else if track != nil { countdown.paused(at: now) } // no track: as is
         let limit = UserDefaults.standard.double(forKey: Setting.lockScreenArtworkPaused)
-        if track?.playing == true {
-            pauseTimer?.cancel()
-            pauseTimer = nil
-            pausedTooLong = false
-        } else if track != nil, pauseTimer == nil, limit > 0 {
-            let timer = DispatchWorkItem { [weak self] in
-                self?.pausedTooLong = true
-                self?.followCover()
-            }
-            pauseTimer = timer
-            DispatchQueue.main.asyncAfter(deadline: .now() + limit, execute: timer)
+        let over = countdown.isOver(limit: limit, at: now)
+        if pausedTooLong != over { pausedTooLong = over }
+        recheck?.cancel()
+        if let end = countdown.end(limit: limit), !over {
+            let item = DispatchWorkItem { [weak self] in self?.followCover() }
+            recheck = item
+            DispatchQueue.main.asyncAfter(deadline: .now() + end.timeIntervalSince(now), execute: item)
         }
         guard isLocked else { return }
         guard Setting.isOn(Setting.lockScreenArtwork), !pausedTooLong, let track, let cover = track.cover else { return hideCover() }
@@ -152,6 +150,22 @@ private struct LockScreenSpace {
 
 /// Only used on the main thread; observation's `onChange` hops back to it before touching anything.
 extension LockScreen: @unchecked Sendable {}
+
+/// How long the music has been paused, for the lock screen's "hide music after pausing" limit.
+struct PauseCountdown {
+    private(set) var pausedSince: Date?
+
+    mutating func played() { pausedSince = nil }
+
+    /// Starts once: later paused refreshes, and the unlock and lock macOS posts after WallpaperAgent restarts,
+    /// keep the start, so a pause before locking counts too.
+    mutating func paused(at now: Date) { if pausedSince == nil { pausedSince = now } }
+
+    /// When the limit runs out; nil while playing, or with no limit (0 means never).
+    func end(limit: TimeInterval) -> Date? { limit > 0 ? pausedSince?.addingTimeInterval(limit) : nil }
+
+    func isOver(limit: TimeInterval, at now: Date) -> Bool { end(limit: limit).map { $0 <= now } ?? false }
+}
 
 struct LockScreenView: View {
     let lock: LockScreen

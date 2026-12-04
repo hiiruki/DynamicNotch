@@ -97,6 +97,47 @@ struct LockWallpaperTests {
         #expect(try Data(contentsOf: files.store) == original)
         #expect(!FileManager.default.fileExists(atPath: files.backup.path)) // a later launch mustn't restore it again
     }
+
+    @Test func staleBackupIsDroppedWithoutTouchingTheNewWallpaper() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let files = LockWallpaper.Files(store: folder.appending(path: "Index.plist"), folder: folder.appending(path: "DynamicNotch"))
+        try Data("old wallpaper".utf8).write(to: files.store)
+        try LockWallpaper.backUp(files) // the app then died while locked
+        let chosenSince = Data("wallpaper picked after the crash".utf8)
+        try chosenSince.write(to: files.store)
+
+        LockWallpaper.discardBackup(files)
+
+        #expect(try Data(contentsOf: files.store) == chosenSince)
+        #expect(!FileManager.default.fileExists(atPath: files.backup.path))
+        #expect(LockWallpaper.isCover(URL(fileURLWithPath: "/x/Lock Screen Cover 1234.png")))
+        #expect(!LockWallpaper.isCover(URL(fileURLWithPath: "/System/Library/Desktop Pictures/DefaultDesktop.heic")))
+    }
+}
+
+struct PauseCountdownTests {
+    private let start = Date(timeIntervalSinceReferenceDate: 0)
+
+    @Test func pauseBeforeLockingCountsAndLaterPausedRefreshesKeepTheStart() {
+        var countdown = PauseCountdown()
+        countdown.paused(at: start)
+        countdown.paused(at: start + 20) // a refresh, or the unlock/lock after WallpaperAgent restarts
+        #expect(!countdown.isOver(limit: 30, at: start + 29))
+        #expect(countdown.isOver(limit: 30, at: start + 30))
+    }
+
+    @Test func playingRestartsItAndNeverDoesntRunOut() {
+        var countdown = PauseCountdown()
+        countdown.paused(at: start)
+        countdown.played()
+        #expect(!countdown.isOver(limit: 30, at: start + 41))
+        countdown.paused(at: start + 50)
+        #expect(!countdown.isOver(limit: 30, at: start + 79))
+        #expect(countdown.isOver(limit: 30, at: start + 80))
+        #expect(!countdown.isOver(limit: 0, at: start + 10_000))
+    }
 }
 
 struct WeatherTests {
