@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.2](https://github.com/hiiruki/DynamicNotch/compare/v0.14.1...v0.14.2) (2026-12-06)
+
+
+### Performance Improvements
+
+* **power:** only tap system audio for visible live bars, hide the menu bar icon by default ([996c643](https://github.com/hiiruki/DynamicNotch/commit/996c64347127c82ed9f775d84f7be54e5d4594cb))
+
 ## [0.14.1](https://github.com/hiiruki/DynamicNotch/compare/v0.14.0...v0.14.1) (2026-12-04)
 
 
