@@ -32,6 +32,7 @@ private struct Footnote: View {
 struct GeneralPane: View {
     let context: ControlCenterContext
     @AppStorage(Setting.automaticUpdates) private var automaticUpdates = true
+    @AppStorage(Setting.showInMenuBar) private var showInMenuBar = false
 
     var body: some View {
         let login = context.launchAtLogin
@@ -40,6 +41,13 @@ struct GeneralPane: View {
                 SettingToggle(
                     title: "Launch at Login", detail: "Start Dynamic Notch when you log in.",
                     isOn: Binding(get: { login.isEnabled }, set: { login.set($0) })
+                )
+            }
+            Section {
+                SettingToggle(
+                    title: "Show in Menu Bar",
+                    detail: "An icon with Open, Check for Updates and Quit. Off saves a little battery; the Dock icon opens the app.",
+                    isOn: $showInMenuBar
                 )
             }
             Section("Updates") {
@@ -71,6 +79,7 @@ struct GeneralPane: View {
 struct MediaPane: View {
     let media: MediaController
     @AppStorage(Setting.nowPlaying) private var nowPlaying = true
+    @AppStorage(Setting.liveSoundBars) private var liveBars = false
 
     var body: some View {
         Form {
@@ -81,6 +90,13 @@ struct MediaPane: View {
                     isOn: $nowPlaying
                 )
                 .onChange(of: nowPlaying) { media.refreshAll() }
+                SettingToggle(
+                    title: "Live Sound Bars",
+                    detail: "The bars beside the notch follow the music, not just in the open player. "
+                        + "Keeps System Audio Recording (and its indicator) on while music plays, which uses more battery.",
+                    isOn: $liveBars
+                )
+                .disabled(!nowPlaying)
             }
         }
     }

@@ -281,6 +281,6 @@ final class MediaController {
     }
 
     private func updateMeter() {
-        meter.setActive(model.track?.playing == true && !screensAsleep)
+        meter.setAllowed(model.track?.playing == true && !screensAsleep)
     }
 }

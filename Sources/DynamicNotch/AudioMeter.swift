@@ -41,8 +41,29 @@ final class AudioMeter {
         }
     }
 
-    /// Runs the tap only while something plays (macOS shows its recording indicator while it runs).
-    func setActive(_ active: Bool) {
+    /// Music is playing and the display is awake; set by MediaController.
+    private var allowed = false
+    /// Bars on screen that show the real levels (the open player, the lock screen, or the compact island with
+    /// Live Sound Bars on). The tap, its aggregate device and macOS's recording indicator only run while one is up.
+    private var viewers = 0
+
+    func setAllowed(_ allowed: Bool) {
+        self.allowed = allowed
+        update()
+    }
+
+    func addViewer() {
+        viewers += 1
+        update()
+    }
+
+    func removeViewer() {
+        viewers -= 1
+        update()
+    }
+
+    private func update() {
+        let active = allowed && viewers > 0
         guard active != (procID != nil) else { return }
         if active { start() } else { stop() }
     }

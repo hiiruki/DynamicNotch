@@ -45,6 +45,7 @@ private struct LockScreenSpace {
     @ObservationIgnored let weather = WeatherMonitor()
     @ObservationIgnored private let model: NotchModel
     @ObservationIgnored private let media: MediaController
+    @ObservationIgnored private let power: PowerMonitor
     @ObservationIgnored private let space = LockScreenSpace()
     @ObservationIgnored private let window = NSPanel(
         contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
@@ -65,11 +66,13 @@ private struct LockScreenSpace {
     init(model: NotchModel, media: MediaController, power: PowerMonitor) {
         self.model = model
         self.media = media
+        self.power = power
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false
         window.collectionBehavior = [.stationary, .ignoresCycle]
-        window.contentView = FirstMouseHostingView(rootView: LockScreenView(lock: self, model: model, media: media, power: power))
+        // The content is only built while locked (see locked()): left in the hidden window, its sound bars and seek bar
+        // kept redrawing all the time music played.
         let center = DistributedNotificationCenter.default()
         center.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in self?.locked() }
         center.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in
@@ -90,6 +93,7 @@ private struct LockScreenSpace {
         isLocked = false
         hideCover()
         window.orderOut(nil)
+        window.contentView = nil
     }
 
     /// Follows the track for good, unlocked too, so a pause is counted from when it happened.
@@ -133,6 +137,7 @@ private struct LockScreenSpace {
         guard Setting.isOn(Setting.showOnLockScreen), let space, let screen = NSScreen.builtIn else { return }
         window.setFrame(screen.frame, display: true)
         space.add(window)
+        window.contentView = FirstMouseHostingView(rootView: LockScreenView(lock: self, model: model, media: media, power: power))
         window.orderFrontRegardless()
         refreshWeather()
         isLocked = true

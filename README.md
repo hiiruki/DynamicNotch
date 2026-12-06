@@ -18,7 +18,7 @@ After an install, and once after each update, the island opens with a handwritte
 
 ### Now Playing
 
-While Spotify or Apple Music plays, the album artwork and live sound bars sit either side of the notch. The bars follow the actual audio (five frequency bands) and take their colour from the album cover, like the iPhone.
+While Spotify or Apple Music plays, the album artwork and sound bars sit either side of the notch, the bars tinted from the album cover like the iPhone. In the open player and on the lock screen the bars follow the actual audio (five frequency bands); beside the notch they bounce on their own, so nothing listens to the audio while you just work. Turn on **Live Sound Bars** in the Media pane to have them follow the audio there too, at some battery cost. In Low Power Mode the bars stand still.
 
 <p align="center"><img src="docs/showcase/now-playing.png" width="560" alt="Now Playing live activity beside the notch"></p>
 
@@ -56,7 +56,7 @@ With **Full Album Art** on, a blurred, slightly dimmed copy of the cover becomes
 
 ### Control Center
 
-Dynamic Notch is a regular app as well as a menu bar icon: open it from the Dock, Launchpad or the menu bar icon to turn each feature on or off, pick the lock screen clock font, and choose the Liquid Glass style (Regular, Clear or Frosted) and tint. The window and the lock screen player use the same glass. **Reset to Defaults…** in General puts every setting, and the clock font, back to how they start out, and **About** shows the version and links. When it starts at login, only the island and the menu bar icon appear.
+Dynamic Notch is a regular app: open it from the Dock or Launchpad to turn each feature on or off, pick the lock screen clock font, and choose the Liquid Glass style (Regular, Clear or Frosted) and tint. The window and the lock screen player use the same glass. A menu bar icon can be turned on in General (**Show in Menu Bar**); it's off by default to save battery. **Reset to Defaults…** in General puts every setting, and the clock font, back to how they start out, and **About** shows the version and links. When it starts at login, only the island appears.
 
 <p align="center"><img src="docs/showcase/controlcenter.png" width="560" alt="The Control Center window with the Lock Screen pane open"></p>
 
@@ -117,7 +117,7 @@ The app is signed with the hardened runtime, so other programs can't inject code
 | Prompt | Why |
 | --- | --- |
 | Automation (Spotify, Music) | Read the current track; play, pause, skip, seek, shuffle and repeat. |
-| System Audio Recording | Live sound bars. Audio is analysed in memory and never recorded. macOS shows its recording indicator while music plays. |
+| System Audio Recording | Live sound bars. Audio is analysed in memory and never recorded. It only runs while music plays and the player is open, the lock screen shows, or Live Sound Bars is on; macOS shows its recording indicator meanwhile. |
 | Bluetooth | AirPods and headphones battery. |
 | Location | Weather on the lock screen, from [Open-Meteo](https://open-meteo.com). Only the coordinates are sent. |
 

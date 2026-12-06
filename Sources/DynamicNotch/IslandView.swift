@@ -3,6 +3,7 @@ import SwiftUI
 struct IslandView: View {
     let model: NotchModel
     let media: MediaController
+    @AppStorage(Setting.liveSoundBars) private var liveBars = false
 
     var body: some View {
         let expanded = [.expanded, .intro].contains(model.mode)
@@ -32,7 +33,7 @@ struct IslandView: View {
             compact {
                 Artwork(image: model.track?.thumbnail, corner: 3.5) // ≈22% of the side, like the iPhone island
             } trailing: {
-                AudioBars(meter: media.meter, tint: model.track?.tint, playing: model.track?.playing == true)
+                AudioBars(meter: media.meter, tint: model.track?.tint, playing: model.track?.playing == true, live: liveBars)
             }
             .foregroundStyle(.white)
         case .intro:
@@ -148,78 +149,6 @@ struct Artwork: View {
     }
 }
 
-/// iPhone-style level bars: five frequency bands of what is actually playing, tinted from the album cover.
-/// Plain layers on a display link: redrawing them through SwiftUI 30 times a second kept the main thread at ~13% CPU.
-struct AudioBars: NSViewRepresentable {
-    let meter: AudioMeter
-    let tint: NSColor?
-    let playing: Bool
-
-    func makeNSView(context: Context) -> AudioBarsView { AudioBarsView(meter: meter) }
-
-    func updateNSView(_ view: AudioBarsView, context: Context) {
-        view.tint = tint ?? .white
-        view.playing = playing
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: AudioBarsView, context: Context) -> CGSize? {
-        CGSize(width: CGFloat(AudioMeter.bands) * 3.5 - 1.5, height: 16)
-    }
-}
-
-final class AudioBarsView: NSView {
-    private let meter: AudioMeter
-    private let bars = (0..<AudioMeter.bands).map { _ in CALayer() }
-    private var link: CADisplayLink?
-    var tint = NSColor.white {
-        didSet { bars.forEach { $0.backgroundColor = tint.cgColor } }
-    }
-    /// Paused, the bars lie flat and the display link stops: the meter is off then anyway.
-    var playing = false {
-        didSet { if playing != oldValue { follow() } }
-    }
-
-    init(meter: AudioMeter) {
-        self.meter = meter
-        super.init(frame: .zero)
-        wantsLayer = true
-        for bar in bars {
-            bar.cornerRadius = 1
-            bar.backgroundColor = tint.cgColor
-            layer?.addSublayer(bar)
-        }
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is unused") }
-
-    override func viewDidMoveToWindow() { follow() }
-    override func layout() { step() }
-
-    /// Runs the display link only while playing and on screen.
-    private func follow() {
-        link?.invalidate()
-        link = nil
-        step()
-        guard playing, window != nil else { return }
-        let link = displayLink(target: self, selector: #selector(step))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
-        link.add(to: .main, forMode: .common)
-        self.link = link
-    }
-
-    @objc private func step() {
-        let levels = playing ? meter.levels : [Float](repeating: 0, count: AudioMeter.bands)
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        for (i, (bar, level)) in zip(bars, levels).enumerated() {
-            let height = 3 + 13 * CGFloat(level)
-            bar.frame = CGRect(x: CGFloat(i) * 3.5, y: (bounds.height - height) / 2, width: 2, height: height)
-        }
-        CATransaction.commit()
-    }
-}
-
 struct Player: View {
     let track: Track
     let model: NotchModel
@@ -249,7 +178,7 @@ struct Player: View {
                 .buttonStyle(.plain)
                 .help("Open \(track.app.rawValue)")
                 Spacer(minLength: 0)
-                AudioBars(meter: media.meter, tint: track.tint, playing: track.playing)
+                AudioBars(meter: media.meter, tint: track.tint, playing: track.playing, live: true)
             }
             SeekBar(track: track, model: model, media: media)
             HStack(spacing: 0) {

@@ -5,6 +5,11 @@ import SwiftUI
 /// UserDefaults keys behind the Control Center; `defaults` is registered at launch.
 enum Setting {
     static let nowPlaying = "nowPlaying"
+    /// Real levels in the compact island too; off, only the open player and the lock screen run the audio tap.
+    static let liveSoundBars = "liveSoundBars"
+    /// Off by default: a status item costs ~1.5% CPU while idle, as AppKit reprocesses it whenever anything in the
+    /// menu bar changes, and the Dock icon and main menu already open the app.
+    static let showInMenuBar = "showInMenuBar"
     static let batteryAlerts = "batteryAlerts"
     static let headphonesAlerts = "headphonesAlerts"
     static let outputAlerts = "outputAlerts"
@@ -19,7 +24,7 @@ enum Setting {
     static let automaticUpdates = "SUEnableAutomaticChecks"
 
     static let defaults: [String: Any] = [
-        nowPlaying: true, batteryAlerts: true, headphonesAlerts: true, outputAlerts: true,
+        nowPlaying: true, liveSoundBars: false, showInMenuBar: false, batteryAlerts: true, headphonesAlerts: true, outputAlerts: true,
         showOnLockScreen: true, lockScreenWeather: true, lockScreenArtwork: true, lockScreenArtworkPaused: 60.0,
         glassStyle: GlassStyle.regular.rawValue, glassTint: 0.1
     ]

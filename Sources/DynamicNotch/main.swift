@@ -78,6 +78,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.image = Self.menuBarIcon
         item.menu = makeStatusMenu()
         statusItem = item
+        showStatusItemIfOn()
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.showStatusItemIfOn()
+        }
         controlCenter = ControlCenterWindowController(
             context: ControlCenterContext(launchAtLogin: launchAtLogin, updater: updater, media: media, lockScreen: lockScreen)
         )
@@ -120,6 +124,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let subtitle = seen == nil ? "Welcome to Dynamic Notch" : "Updated to version \(version)"
         // A beat after launch, so the island visibly springs open.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.model.intro = subtitle }
+    }
+
+    private func showStatusItemIfOn() {
+        let shown = Setting.isOn(Setting.showInMenuBar)
+        if statusItem?.isVisible != shown { statusItem?.isVisible = shown }
     }
 
     private func makeStatusMenu() -> NSMenu {
@@ -241,6 +250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if inside {
             // While the panel takes the mouse, the global monitor goes quiet: poll until the cursor leaves.
             hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.updateHover() }
+            hoverTimer?.tolerance = 0.05 // lets macOS batch the wake-ups
             if let app = model.track?.app { media.refresh(app) } // resync the progress bar
         } else {
             model.scrubbing = nil // the player collapsed mid-drag, so the gesture never ended
