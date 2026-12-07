@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.4](https://github.com/hiiruki/DynamicNotch/compare/v0.14.3...v0.14.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **island:** open the player when the cursor was already resting on the notch ([18dd71d](https://github.com/hiiruki/DynamicNotch/commit/18dd71d61e4a36355f5f884433c1bd5c086da5cf))
+
+
+### Performance Improvements
+
+* **power:** signal WallpaperAgent directly, keep the audio tap through quick re-hovers ([d4f078e](https://github.com/hiiruki/DynamicNotch/commit/d4f078efbcf89f0e1dc957b8cefec1b57233b5c8))
+
 ## [0.14.3](https://github.com/hiiruki/DynamicNotch/compare/v0.14.2...v0.14.3) (2026-12-07)
 
 
