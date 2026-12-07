@@ -167,3 +167,36 @@ struct RepeatModeTests {
         #expect(MediaApp.spotify.repeatMode(after: .all) == .off)
     }
 }
+
+struct AudioTapTests {
+    private func action(allowed: Bool, viewers: Int, running: Bool) -> AudioMeter.TapAction {
+        AudioMeter.tapAction(allowed: allowed, viewers: viewers, running: running)
+    }
+
+    @Test func runsOnlyForAVisibleLiveViewWhileMusicPlays() {
+        #expect(action(allowed: true, viewers: 1, running: false) == .start)
+        #expect(action(allowed: true, viewers: 2, running: true) == .stay)
+        #expect(action(allowed: false, viewers: 1, running: false) == .stay) // paused or display asleep: no tap
+        #expect(action(allowed: true, viewers: 0, running: false) == .stay) // compact island only: no tap
+    }
+
+    @Test func lingersAfterThePlayerClosesButNotAfterThePause() {
+        #expect(action(allowed: true, viewers: 0, running: true) == .stopLater)
+        #expect(action(allowed: false, viewers: 1, running: true) == .stopNow)
+        #expect(action(allowed: false, viewers: 0, running: true) == .stopNow)
+    }
+}
+
+struct ProcessLookupTests {
+    @Test func findsAProcessByNameAndOnlyThatName() throws {
+        let sleeper = Process()
+        sleeper.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        sleeper.arguments = ["30"]
+        try sleeper.run()
+        defer { sleeper.terminate() }
+
+        #expect(LockWallpaper.pids(named: "sleep").contains(sleeper.processIdentifier))
+        #expect(!LockWallpaper.pids(named: "slee").contains(sleeper.processIdentifier))
+        #expect(LockWallpaper.pids(named: "NoSuchProcess-\(UUID().uuidString.prefix(6))").isEmpty)
+    }
+}

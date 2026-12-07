@@ -138,11 +138,15 @@ enum LockWallpaper {
     /// Signals WallpaperAgent directly: running `killall` took ~70 ms a time on the main thread, twice per unlock.
     /// Looked up by process name at the moment of the call, since launchd relaunches it under a new pid after each kill.
     private static func signalAgent(_ signal: Int32) {
+        for pid in pids(named: "WallpaperAgent") { kill(pid, signal) } // another user's agent refuses: EPERM
+    }
+
+    static func pids(named name: String) -> [pid_t] {
         var pids = [pid_t](repeating: 0, count: 8192)
         let count = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size)))
-        var name = [CChar](repeating: 0, count: 64)
-        for pid in pids.prefix(max(count, 0)) where proc_name(pid, &name, UInt32(name.count)) > 0 {
-            if String(cString: name) == "WallpaperAgent" { kill(pid, signal) } // another user's agent refuses: EPERM
+        var buffer = [CChar](repeating: 0, count: 64)
+        return pids.prefix(max(count, 0)).filter { pid in
+            proc_name(pid, &buffer, UInt32(buffer.count)) > 0 && String(cString: buffer) == name
         }
     }
 }

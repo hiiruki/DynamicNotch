@@ -65,16 +65,27 @@ final class AudioMeter {
         update()
     }
 
+    enum TapAction: Equatable { case start, stay, stopNow, stopLater }
+
+    /// What the tap should do now. It runs while music plays, the display is awake and a live view is up; it stops at
+    /// once when the music or the display stops, and a moment after the last view closes.
+    static func tapAction(allowed: Bool, viewers: Int, running: Bool) -> TapAction {
+        if allowed && viewers > 0 { return running ? .stay : .start }
+        guard running else { return .stay }
+        return allowed ? .stopLater : .stopNow
+    }
+
     private func update() {
         pendingStop?.cancel()
         pendingStop = nil
-        if allowed && viewers > 0 {
-            if procID == nil { start() }
-        } else if procID != nil {
-            guard allowed else { return stop() } // paused, or the display slept: right away
+        switch Self.tapAction(allowed: allowed, viewers: viewers, running: procID != nil) {
+        case .start: start()
+        case .stopNow: stop()
+        case .stopLater:
             let stop = DispatchWorkItem { [weak self] in self?.stop() }
             pendingStop = stop
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: stop)
+        case .stay: break
         }
     }
 
