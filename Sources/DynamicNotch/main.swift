@@ -120,7 +120,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { self?.followIsland() }
         }
         panel.sharingType = idle ? .none : .readOnly
-        if let screen { hoverZone.setFrame(topCentered(size, on: screen).insetBy(dx: -4, dy: -4), display: false) }
+        guard let screen else { return }
+        hoverZone.setFrame(topCentered(size, on: screen).insetBy(dx: -4, dy: -4), display: false)
+        // A cursor already resting there when the island appears or grows never "enters" it.
+        if hoverZone.frame.contains(NSEvent.mouseLocation) { updateHover() }
     }
 
     /// Login items start in the background; opening the app any other way (Finder, Dock, Spotlight) shows the window.
