@@ -58,7 +58,9 @@ enum MediaApp: String, CaseIterable {
         let title = r.atIndex(1)?.stringValue ?? "", artist = r.atIndex(2)?.stringValue ?? ""
         let art = r.atIndex(8)
         // Refreshes run on every player event and hover, so the cover is only decoded and resized when the track changes.
-        let key = "\(rawValue)\u{0}\(title)\u{0}\(artist)"
+        // The large cover is only for Full Album Art; switching that on re-reads it at the next refresh (each lock does one).
+        let keepsCover = Setting.isOn(Setting.showOnLockScreen) && Setting.isOn(Setting.lockScreenArtwork)
+        let key = "\(rawValue)\u{0}\(title)\u{0}\(artist)\u{0}\(keepsCover)"
         var cover = lastCover.flatMap { $0.track == key ? $0 : nil }
         // Started before the explicit lookup, so a track change waits for one round trip, not two in a row.
         let coverDownload = cover == nil && self == .spotify ? art?.stringValue.flatMap(URL.init(string:)).map(startDownload) : nil
@@ -67,7 +69,7 @@ enum MediaApp: String, CaseIterable {
             let image = self == .spotify
                 ? coverDownload?().flatMap(NSImage.init(data:))
                 : art.flatMap { NSImage(data: $0.data) }
-            cover = image.map { CoverSizes(track: key, image: $0) }
+            cover = image.map { CoverSizes(track: key, image: $0, keepsCover: keepsCover) }
             if cover != nil { lastCover = cover } // a failed download is retried on the next refresh
         }
         return Track(
@@ -129,17 +131,18 @@ extension NSImage {
 /// The cover in the sizes the island draws. Pre-sized for the 52pt player and 16pt compact frames in IslandView.
 private struct CoverSizes {
     let track: String
-    let image: NSImage
+    /// Up to 1200px, for the lock screen; nil with Full Album Art off, so only the small copies stay in memory.
+    let image: NSImage?
     let artwork: NSImage?
     let thumbnail: NSImage?
     let tint: NSColor?
 
-    init(track: String, image: NSImage) {
+    init(track: String, image: NSImage, keepsCover: Bool) {
         // Music artwork can be 3000px (~36 MB decoded); 1200px is plenty for the lock screen art and the blurred wallpaper.
         let side = image.representations.first.map { min($0.pixelsWide, $0.pixelsHigh) } ?? 0
         let cover = side > 1200 ? image.downsampled(toPoints: 600) ?? image : image
         self.track = track
-        self.image = cover
+        self.image = keepsCover ? cover : nil
         artwork = cover.downsampled(toPoints: 52)
         thumbnail = cover.downsampled(toPoints: 16)
         tint = cover.barTint

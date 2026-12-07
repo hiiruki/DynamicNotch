@@ -15,6 +15,19 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+/// Calls `entered` when the cursor comes onto it, whichever app is active.
+final class HoverZoneView: NSView {
+    var entered: () -> Void = {}
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    }
+
+    override func mouseEntered(with event: NSEvent) { entered() }
+}
+
 extension NSScreen {
     /// The screen with the notch, else the main one.
     static var builtIn: NSScreen? { screens.first { $0.safeAreaInsets.top > 0 } ?? main }
@@ -31,6 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hoverTimer: Timer?
     private var screen: NSScreen?
     private let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    /// Invisible window under the island that reports the cursor arriving. A global mouse-moved monitor woke the app
+    /// on every mouse move anywhere (~3.5% CPU while the mouse moved), and got nothing while Dynamic Notch was frontmost.
+    private let hoverZone = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     private let launchAtLogin = LaunchAtLogin()
     private var controlCenter: ControlCenterWindowController?
     private let updater = Updater()
@@ -51,15 +67,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.collectionBehavior = [.stationary, .canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.contentView = FirstMouseHostingView(rootView: IslandView(model: model, media: media))
         layout()
-        panel.orderFrontRegardless()
-        followMode()
+        hoverZone.isOpaque = false
+        hoverZone.backgroundColor = .black.withAlphaComponent(0.01) // fully clear pixels would let the mouse through
+        hoverZone.hasShadow = false
+        hoverZone.hidesOnDeactivate = false
+        hoverZone.sharingType = .none
+        hoverZone.level = panel.level
+        hoverZone.collectionBehavior = panel.collectionBehavior
+        let zone = HoverZoneView()
+        zone.entered = { [weak self] in self?.updateHover() }
+        hoverZone.contentView = zone
+        hoverZone.orderFrontRegardless()
+        panel.orderFrontRegardless() // above the hover zone, so the open player gets the clicks
+        followIsland()
 
         let screensChanged = NSApplication.didChangeScreenParametersNotification
         NotificationCenter.default.addObserver(forName: screensChanged, object: nil, queue: .main) { [weak self] _ in
             self?.layout()
         }
-        // Mouse-moved monitoring needs no permission; it only fires while the cursor is over other apps.
-        NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in self?.updateHover() }
 
         let power = PowerMonitor { [weak self] activity in
             if Setting.isOn(Setting.batteryAlerts) { self?.show(activity) }
@@ -89,12 +114,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Like the iPhone, screenshots and recordings leave the island out unless it's showing something:
-    /// idle, it's only a black stand-in for the notch.
-    private func followMode() {
-        let idle = withObservationTracking { model.mode == .idle } onChange: { [weak self] in
-            DispatchQueue.main.async { self?.followMode() }
+    /// idle, it's only a black stand-in for the notch. The hover zone keeps to the island's size.
+    private func followIsland() {
+        let (idle, size) = withObservationTracking { (model.mode == .idle, model.size) } onChange: { [weak self] in
+            DispatchQueue.main.async { self?.followIsland() }
         }
         panel.sharingType = idle ? .none : .readOnly
+        if let screen { hoverZone.setFrame(topCentered(size, on: screen).insetBy(dx: -4, dy: -4), display: false) }
     }
 
     /// Login items start in the background; opening the app any other way (Finder, Dock, Spotlight) shows the window.
@@ -248,10 +274,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.ignoresMouseEvents = !inside
         hoverTimer?.invalidate()
         if inside {
-            // While the panel takes the mouse, the global monitor goes quiet: poll until the cursor leaves.
+            // While the panel takes the mouse, poll until the cursor leaves.
             hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.updateHover() }
             hoverTimer?.tolerance = 0.05 // lets macOS batch the wake-ups
-            if let app = model.track?.app { media.refresh(app) } // resync the progress bar
+            // Resync the progress bar only when it may have drifted: each read is a ~150 ms round trip that wakes the player.
+            if let track = model.track, Date().timeIntervalSince(track.fetchedAt) > 30 { media.refresh(track.app) }
         } else {
             model.scrubbing = nil // the player collapsed mid-drag, so the gesture never ended
         }
