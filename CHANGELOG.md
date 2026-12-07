@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.3](https://github.com/hiiruki/DynamicNotch/compare/v0.14.2...v0.14.3) (2026-12-07)
+
+
+### Performance Improvements
+
+* **power:** wake only when the cursor reaches the island, and read the player less ([dce9d22](https://github.com/hiiruki/DynamicNotch/commit/dce9d22fd3ddb6229663aab05bee2077e7dc42ec))
+
 ## [0.14.2](https://github.com/hiiruki/DynamicNotch/compare/v0.14.1...v0.14.2) (2026-12-06)
 
 
