@@ -5,8 +5,10 @@
 	<!-- The hardened runtime blocks Apple Events unless allowed; AppleScript drives Spotify and Music. -->
 	<key>com.apple.security.automation.apple-events</key>
 	<true/>
-	<!-- Library validation only admits Apple's or the same Team ID's code; ad-hoc builds have no Team ID, so it would
-	     reject the bundled Sparkle.framework. DYLD_* injection stays blocked: that needs allow-dyld-environment-variables. -->
+	<!-- Library validation only admits Apple's or the same Team ID's code. The self-signed certificate has no Team ID, so
+	     dyld rejects Sparkle.framework even when it's re-signed with the same certificate (tried: "mapping process and
+	     mapped file (non-platform)"). Dropping this needs a Developer ID. DYLD_* injection stays blocked: that needs
+	     allow-dyld-environment-variables. -->
 	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>
 	<!-- The hardened runtime also blocks Location Services unless allowed; the lock screen shows the local weather. -->

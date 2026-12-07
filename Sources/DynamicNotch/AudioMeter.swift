@@ -46,6 +46,9 @@ final class AudioMeter {
     /// Bars on screen that show the real levels (the open player, the lock screen, or the compact island with
     /// Live Sound Bars on). The tap, its aggregate device and macOS's recording indicator only run while one is up.
     private var viewers = 0
+    /// Closing the player stops the tap only after a moment, so hovering in and out of the notch keeps one tap
+    /// instead of rebuilding it (and flashing the recording indicator) each time.
+    private var pendingStop: DispatchWorkItem?
 
     func setAllowed(_ allowed: Bool) {
         self.allowed = allowed
@@ -63,9 +66,16 @@ final class AudioMeter {
     }
 
     private func update() {
-        let active = allowed && viewers > 0
-        guard active != (procID != nil) else { return }
-        if active { start() } else { stop() }
+        pendingStop?.cancel()
+        pendingStop = nil
+        if allowed && viewers > 0 {
+            if procID == nil { start() }
+        } else if procID != nil {
+            guard allowed else { return stop() } // paused, or the display slept: right away
+            let stop = DispatchWorkItem { [weak self] in self?.stop() }
+            pendingStop = stop
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: stop)
+        }
     }
 
     /// The tap's aggregate device is tied to the output it started on, so rebuild it on the new one.

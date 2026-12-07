@@ -74,19 +74,19 @@ enum LockWallpaper {
         generation += 1
         let files = Files.system
         guard FileManager.default.fileExists(atPath: files.backup.path) else { return }
-        run("/usr/bin/killall", "-STOP", "WallpaperAgent")
+        signalAgent(SIGSTOP)
         do {
             try putBack(files)
         } catch {
             NSLog("DynamicNotch: restoring the wallpaper failed, backup kept for the next launch: \(error)")
         }
-        run("/usr/bin/killall", "-KILL", "WallpaperAgent")
+        signalAgent(SIGKILL)
     }
 
     /// At launch, a backup means the app died while locked. It's put back only while a cover is still the wallpaper:
     /// if the wallpaper was changed since, the backup is stale and putting it back would undo that choice.
     static func recoverAtLaunch() {
-        run("/usr/bin/killall", "-CONT", "WallpaperAgent") // dying between restore's -STOP and -KILL leaves it frozen
+        signalAgent(SIGCONT) // dying between restore's SIGSTOP and SIGKILL leaves it frozen
         let files = Files.system
         guard FileManager.default.fileExists(atPath: files.backup.path) else { return }
         let wallpapers = NSScreen.screens.compactMap { NSWorkspace.shared.desktopImageURL(for: $0) }
@@ -135,11 +135,14 @@ enum LockWallpaper {
         }
     }
 
-    private static func run(_ path: String, _ arguments: String...) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        try? process.run()
-        process.waitUntilExit()
+    /// Signals WallpaperAgent directly: running `killall` took ~70 ms a time on the main thread, twice per unlock.
+    /// Looked up by process name at the moment of the call, since launchd relaunches it under a new pid after each kill.
+    private static func signalAgent(_ signal: Int32) {
+        var pids = [pid_t](repeating: 0, count: 8192)
+        let count = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size)))
+        var name = [CChar](repeating: 0, count: 64)
+        for pid in pids.prefix(max(count, 0)) where proc_name(pid, &name, UInt32(name.count)) > 0 {
+            if String(cString: name) == "WallpaperAgent" { kill(pid, signal) } // another user's agent refuses: EPERM
+        }
     }
 }
