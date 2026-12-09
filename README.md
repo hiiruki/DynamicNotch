@@ -30,7 +30,7 @@ Hover over the notch to expand it: artwork, title and artist, a seek bar you can
 
 ### Battery
 
-Plugging in shows the charge, and once macOS has an estimate (usually within a minute or two) when it'll be full. Unplugging shows the level, dropping past 20% and 10% on battery shows a red warning, and Low Power Mode turning on or off shows a banner.
+Plugging in shows the charge, unplugging shows the level, dropping past 20% and 10% on battery shows a red warning, and Low Power Mode turning on or off shows a banner.
 
 | Charging | Low battery |
 | :---: | :---: |
@@ -39,8 +39,6 @@ Plugging in shows the charge, and once macOS has an estimate (usually within a m
 ### AirPods and audio output
 
 When AirPods or other Bluetooth headphones connect, a ring shows their battery. Switching the audio output (AirPods, the Mac speakers, a display, AirPlay) shows which device is playing now, and the sound bars follow it.
-
-Like the iPhone, a dot beside the notch shows while an app uses the camera (green) or the microphone (orange). It can be turned off in the Accessories pane.
 
 | AirPods battery | Output switched |
 | :---: | :---: |

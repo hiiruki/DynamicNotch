@@ -116,8 +116,7 @@ struct BatteryPane: View {
             Section {
                 SettingToggle(
                     title: "Charging and Low Battery",
-                    detail: "Show the charge when you plug in or unplug (and when it'll be full, once macOS knows), "
-                        + "a warning at 20% and 10%, and Low Power Mode turning on or off.",
+                    detail: "Show the charge when you plug in or unplug, a warning at 20% and 10%, and Low Power Mode turning on or off.",
                     isOn: $batteryAlerts
                 )
             }
@@ -128,7 +127,6 @@ struct BatteryPane: View {
 struct AccessoriesPane: View {
     @AppStorage(Setting.headphonesAlerts) private var headphonesAlerts = true
     @AppStorage(Setting.outputAlerts) private var outputAlerts = true
-    @AppStorage(Setting.privacyIndicators) private var privacyIndicators = true
 
     var body: some View {
         Form {
@@ -139,11 +137,6 @@ struct AccessoriesPane: View {
                 )
                 SettingToggle(
                     title: "Audio Output", detail: "Show which device is playing when the output switches.", isOn: $outputAlerts
-                )
-                SettingToggle(
-                    title: "Camera and Microphone",
-                    detail: "A green dot beside the notch while an app uses the camera, orange while one uses the microphone.",
-                    isOn: $privacyIndicators
                 )
             }
         }

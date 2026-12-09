@@ -7,18 +7,8 @@ struct PowerActivityTests {
     private func state(_ onAC: Bool, _ percent: Int) -> PowerMonitor.State { .init(onAC: onAC, percent: percent) }
 
     @Test func plugAndUnplug() {
-        #expect(PowerMonitor.activity(from: state(false, 50), to: state(true, 50)) == .charging(percent: 50, minutesToFull: nil))
+        #expect(PowerMonitor.activity(from: state(false, 50), to: state(true, 50)) == .charging(percent: 50))
         #expect(PowerMonitor.activity(from: state(true, 80), to: state(false, 80)) == .unplugged(percent: 80))
-    }
-
-    @Test func chargeEstimateShowsWhenItArrivesSoonAfterPluggingIn() {
-        let plugged = PowerMonitor.State(onAC: true, percent: 50)
-        let estimated = PowerMonitor.State(onAC: true, percent: 50, minutesToFull: 80)
-        #expect(PowerMonitor.activity(from: state(false, 50), to: estimated) == .charging(percent: 50, minutesToFull: 80))
-        #expect(PowerMonitor.activity(from: plugged, to: estimated, awaitingEstimate: true) == .charging(percent: 50, minutesToFull: 80))
-        // Later estimates, or one arriving long after plugging in, stay quiet.
-        #expect(PowerMonitor.activity(from: plugged, to: estimated, awaitingEstimate: false) == nil)
-        #expect(PowerMonitor.activity(from: estimated, to: PowerMonitor.State(onAC: true, percent: 51, minutesToFull: 75)) == nil)
     }
 
     @Test func lowBatteryOnlyWhenCrossingAMarkOnBattery() {
@@ -70,7 +60,7 @@ struct AudioOutputTests {
 
     @Test func outputBannerGrowsBelowTheNotchOnly() {
         let model = NotchModel()
-        model.activity = .charging(percent: 50, minutesToFull: nil)
+        model.activity = .charging(percent: 50)
         let compact = model.size
         model.activity = .outputDevice(name: "MacBook Pro Speakers", symbol: "laptopcomputer")
         #expect(model.size.width == compact.width) // never wider: the menu bar beside the notch stays clear
@@ -83,7 +73,7 @@ struct IntroTests {
         let model = NotchModel()
         model.intro = "Welcome to Dynamic Notch"
         model.hovering = true
-        model.activity = .charging(percent: 50, minutesToFull: nil)
+        model.activity = .charging(percent: 50)
         #expect(model.mode == .intro) // a hover or live activity must not hide the Get Started button
         model.intro = nil
         #expect(model.mode == .activity)

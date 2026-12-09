@@ -40,9 +40,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lockScreen: LockScreen?
     private var headphones: HeadphonesMonitor?
     private var output: AudioOutputMonitor?
-    private var privacy: PrivacyMonitor?
-    /// What the privacy monitor last reported, kept so the Control Center toggle can show or hide it at once.
-    private var privacyInUse: PrivacyIndicator?
     private var statusItem: NSStatusItem?
     private var hoverTimer: Timer?
     private var screen: NSScreen?
@@ -105,7 +102,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showStatusItemIfOn()
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.showStatusItemIfOn()
-            self?.showPrivacyIfOn()
         }
         controlCenter = ControlCenterWindowController(
             context: ControlCenterContext(launchAtLogin: launchAtLogin, updater: updater, media: media, lockScreen: lockScreen)
@@ -113,16 +109,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !launchedAtLogin { showControlCenter() }
     }
 
-    /// Headphones, audio output, camera and microphone, song changes and Low Power Mode.
+    /// Headphones, audio output, song changes and Low Power Mode.
     private func startAlerts() {
         headphones = HeadphonesMonitor { [weak self] name, battery in
             if Setting.isOn(Setting.headphonesAlerts) { self?.show(.headphones(name: name, battery: battery)) }
         }
         output = AudioOutputMonitor { [weak self] device in self?.outputChanged(device) }
-        privacy = PrivacyMonitor { [weak self] indicator in
-            self?.privacyInUse = indicator
-            self?.showPrivacyIfOn()
-        }
         media.onNewTrack = { [weak self] track in
             if Setting.isOn(Setting.songChangeAlerts) { self?.show(.trackChanged(title: track.title, artist: track.artist)) }
         }
@@ -134,9 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Like the iPhone, screenshots and recordings leave the island out unless it's showing something:
     /// idle, it's only a black stand-in for the notch. The hover zone keeps to the island's size.
     private func followIsland() {
-        let (idle, size) = withObservationTracking {
-            (model.mode == .idle && model.privacy == nil, model.size) // the camera/microphone dot is something to show
-        } onChange: { [weak self] in
+        let (idle, size) = withObservationTracking { (model.mode == .idle, model.size) } onChange: { [weak self] in
             DispatchQueue.main.async { self?.followIsland() }
         }
         panel.sharingType = idle ? .none : .readOnly
@@ -173,11 +163,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let subtitle = seen == nil ? "Welcome to Dynamic Notch" : "Updated to version \(version)"
         // A beat after launch, so the island visibly springs open.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.model.intro = subtitle }
-    }
-
-    private func showPrivacyIfOn() {
-        let shown = Setting.isOn(Setting.privacyIndicators) ? privacyInUse : nil
-        if model.privacy != shown { model.privacy = shown }
     }
 
     private func showStatusItemIfOn() {
