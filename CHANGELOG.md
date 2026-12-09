@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/hiiruki/DynamicNotch/compare/v0.14.4...v0.15.0) (2026-12-09)
+
+
+### Features
+
+* camera and microphone dot, song change peek, charge estimate, Low Power Mode banner ([f9e4e9c](https://github.com/hiiruki/DynamicNotch/commit/f9e4e9c90dad1432e3a7d584c2ee4500e4723de0))
+
 ## [0.14.4](https://github.com/hiiruki/DynamicNotch/compare/v0.14.3...v0.14.4) (2026-12-07)
 
 
