@@ -199,6 +199,8 @@ final class MediaController {
     private var screensAsleep = false
     /// When shuffle or repeat was last switched: players apply it a moment later, and reads in between show the old state.
     private var modesSwitchedAt = Date.distantPast
+    /// Called on the main thread when a playing track gives way to the next one in the same player.
+    var onNewTrack: ((Track) -> Void)?
 
     init(model: NotchModel) {
         self.model = model
@@ -274,7 +276,11 @@ final class MediaController {
         if let current = model.track, current.app == app, Date().timeIntervalSince(modesSwitchedAt) < 2 {
             (track.shuffling, track.repeatMode) = (current.shuffling, current.repeatMode)
         }
+        let previous = model.track
         model.track = track
+        if let previous, previous.app == app, track.playing, (previous.title, previous.artist) != (track.title, track.artist) {
+            onNewTrack?(track)
+        }
         updateMeter()
     }
 

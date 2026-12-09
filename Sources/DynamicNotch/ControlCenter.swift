@@ -10,6 +10,8 @@ enum Setting {
     /// Off by default: a status item costs ~1.5% CPU while idle, as AppKit reprocesses it whenever anything in the
     /// menu bar changes, and the Dock icon and main menu already open the app.
     static let showInMenuBar = "showInMenuBar"
+    static let songChangeAlerts = "songChangeAlerts"
+    static let privacyIndicators = "privacyIndicators"
     static let batteryAlerts = "batteryAlerts"
     static let headphonesAlerts = "headphonesAlerts"
     static let outputAlerts = "outputAlerts"
@@ -25,6 +27,7 @@ enum Setting {
 
     static let defaults: [String: Any] = [
         nowPlaying: true, liveSoundBars: false, showInMenuBar: false, batteryAlerts: true, headphonesAlerts: true, outputAlerts: true,
+        songChangeAlerts: true, privacyIndicators: true,
         showOnLockScreen: true, lockScreenWeather: true, lockScreenArtwork: true, lockScreenArtworkPaused: 60.0,
         glassStyle: GlassStyle.regular.rawValue, glassTint: 0.1
     ]

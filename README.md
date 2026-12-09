@@ -18,7 +18,7 @@ After an install, and once after each update, the island opens with a handwritte
 
 ### Now Playing
 
-While Spotify or Apple Music plays, the album artwork and sound bars sit either side of the notch, the bars tinted from the album cover like the iPhone. In the open player and on the lock screen the bars follow the actual audio (five frequency bands); beside the notch they bounce on their own, so nothing listens to the audio while you just work. Turn on **Live Sound Bars** in the Media pane to have them follow the audio there too, at some battery cost. In Low Power Mode the bars stand still.
+While Spotify or Apple Music plays, the album artwork and sound bars sit either side of the notch, the bars tinted from the album cover like the iPhone. In the open player and on the lock screen the bars follow the actual audio (five frequency bands); beside the notch they bounce on their own, so nothing listens to the audio while you just work. Turn on **Live Sound Bars** in the Media pane to have them follow the audio there too, at some battery cost. In Low Power Mode the bars stand still. When the next song starts, its title and artist show under the notch for a moment (**Song Changes** in the Media pane).
 
 <p align="center"><img src="docs/showcase/now-playing.png" width="560" alt="Now Playing live activity beside the notch"></p>
 
@@ -30,7 +30,7 @@ Hover over the notch to expand it: artwork, title and artist, a seek bar you can
 
 ### Battery
 
-Plugging in shows the charge, unplugging shows the level, and dropping past 20% and 10% on battery shows a red warning.
+Plugging in shows the charge, and once macOS has an estimate (usually within a minute or two) when it'll be full. Unplugging shows the level, dropping past 20% and 10% on battery shows a red warning, and Low Power Mode turning on or off shows a banner.
 
 | Charging | Low battery |
 | :---: | :---: |
@@ -39,6 +39,8 @@ Plugging in shows the charge, unplugging shows the level, and dropping past 20% 
 ### AirPods and audio output
 
 When AirPods or other Bluetooth headphones connect, a ring shows their battery. Switching the audio output (AirPods, the Mac speakers, a display, AirPlay) shows which device is playing now, and the sound bars follow it.
+
+Like the iPhone, a dot beside the notch shows while an app uses the camera (green) or the microphone (orange). It can be turned off in the Accessories pane.
 
 | AirPods battery | Output switched |
 | :---: | :---: |

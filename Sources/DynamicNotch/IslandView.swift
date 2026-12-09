@@ -16,6 +16,7 @@ struct IslandView: View {
             .transition(.island)
             .frame(width: model.size.width, height: model.size.height)
             .background(.black)
+            .overlay(alignment: .topTrailing) { privacyDot }
             .clipShape(NotchShape(topCornerRadius: expanded ? 14 : 4, bottomCornerRadius: expanded ? 24 : 13))
             .shadow(color: .black.opacity(expanded ? 0.4 : 0), radius: 10, y: 4)
             .animation(animation, value: model.mode)
@@ -48,11 +49,25 @@ struct IslandView: View {
         }
     }
 
+    /// Green or orange, in the 12pt the island grows by on each side, centred on the notch's row.
+    @ViewBuilder private var privacyDot: some View {
+        if let privacy = model.privacy, [.idle, .music, .activity].contains(model.mode) {
+            Circle()
+                .fill(privacy == .camera ? Color.green : Color.orange)
+                .frame(width: 6, height: 6)
+                .padding(.top, (model.notchSize.height - 6) / 2)
+                .padding(.trailing, 11)
+                .accessibilityLabel(privacy == .camera ? "Camera in use" : "Microphone in use")
+        }
+    }
+
     @ViewBuilder private func liveActivity(_ activity: LiveActivity) -> some View {
         switch activity {
-        case .charging(let percent):
-            compact { Image(systemName: "bolt.fill") } trailing: { Text("\(percent)").monospacedDigit() }
-                .foregroundStyle(.green)
+        case let .charging(percent, minutesToFull):
+            withLine(minutesToFull.map { "Full in \(Self.duration($0))" }) {
+                compact { Image(systemName: "bolt.fill") } trailing: { Text("\(percent)").monospacedDigit() }
+            }
+            .foregroundStyle(.green)
         case .unplugged(let percent):
             compact { batteryIcon(percent) } trailing: { Text("\(percent)").monospacedDigit() }
                 .foregroundStyle(.white)
@@ -63,16 +78,49 @@ struct IslandView: View {
             compact { Image(systemName: audioDeviceSymbol(name: name)) } trailing: { BatteryRing(percent: battery) }
             .foregroundStyle(.white)
         case let .outputDevice(name, symbol):
-            // Below the notch: the hardware notch hides the middle of the menu bar row.
-            HStack(spacing: 6) {
-                Image(systemName: symbol)
-                Text(name).lineLimit(1)
+            banner(symbol: symbol, text: name).foregroundStyle(.white)
+        case let .trackChanged(title, artist):
+            withLine(artist.isEmpty ? title : "\(title) · \(artist)") {
+                compact {
+                    Artwork(image: model.track?.thumbnail, corner: 3.5)
+                } trailing: {
+                    AudioBars(meter: media.meter, tint: model.track?.tint, playing: model.track?.playing == true, live: liveBars)
+                }
             }
-            .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.top, model.notchSize.height)
+        case .lowPowerMode(let enabled):
+            banner(symbol: "battery.50percent", text: enabled ? "Low Power Mode On" : "Low Power Mode Off")
+                .foregroundStyle(enabled ? .yellow : .white)
         }
+    }
+
+    /// A line below the notch: the hardware notch hides the middle of the menu bar row.
+    private func banner(symbol: String, text: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol)
+            Text(text).lineLimit(1)
+        }
+        .font(.system(size: 12, weight: .semibold))
+        .padding(.horizontal, 16)
+        .padding(.top, model.notchSize.height)
+    }
+
+    /// The usual wings beside the notch, with `line` under it when there is one.
+    private func withLine<Row: View>(_ line: String?, @ViewBuilder row: () -> Row) -> some View {
+        VStack(spacing: 0) {
+            row().frame(height: model.notchSize.height)
+            if let line {
+                Text(line).font(.system(size: 12, weight: .semibold)).lineLimit(1).padding(.horizontal, 16).frame(height: 28)
+            }
+        }
+    }
+
+    /// "1h 20m", in the user's language.
+    private static func duration(_ minutes: Int) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.unitsStyle = .abbreviated
+        return formatter.string(from: TimeInterval(minutes * 60)) ?? "\(minutes) min"
     }
 
     /// Resized to the 16pt slot because battery glyphs are wider than tall.
@@ -89,7 +137,7 @@ struct IslandView: View {
             trailing().frame(height: 16)
         }
         .font(.system(size: 11, weight: .semibold))
-        .padding(.horizontal, 12) // 4pt ear + 8pt inset
+        .padding(.horizontal, 12 + (model.privacy == nil ? 0 : 12)) // 4pt ear + 8pt inset, plus the camera/microphone dot
     }
 }
 
