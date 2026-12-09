@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/hiiruki/DynamicNotch/compare/v0.15.0...v0.15.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* drop the camera/microphone dot and the charge estimate ([63ffccf](https://github.com/hiiruki/DynamicNotch/commit/63ffccf849ac75b7a2163f26b331ba8f70e494e5))
+
 ## [0.15.0](https://github.com/hiiruki/DynamicNotch/compare/v0.14.4...v0.15.0) (2026-12-09)
 
 
